@@ -175,6 +175,9 @@ class FeishuConnector(Reader):
             if self.db.exists():
                 with contextlib.closing(sqlite3.connect(self.db)) as db:
                     init(db, info["user"])
+                    # Rebinding is an explicit grant change. Recheck refused
+                    # attachments only after the new scope has been verified.
+                    db.execute("UPDATE media_pending SET status='retry',retry_at=0 WHERE status='denied'")
                     db.execute("UPDATE chats SET active=0")
                     db.commit()
             atomic(old, cfg)

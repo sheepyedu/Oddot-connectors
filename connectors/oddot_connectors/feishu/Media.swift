@@ -86,7 +86,7 @@ enum OddotMedia {
                 if let frame = try? await frames.image(at: time) {
                     let text = ProcessInfo.processInfo.environment["ODDOT_FRAME_OCR"] == "1"
                         ? (try? vision(frame.image)) ?? "" : ""
-                    lines.append(String(format: "[%.1fs] ", frame.actualTime.seconds) + (text.isEmpty ? "[关键帧]" : text))
+                    lines.append(String(format: "[%.1fs] ", frame.actualTime.seconds) + (text.isEmpty ? "[关键帧]" : String(text.prefix(5100)).replacingOccurrences(of: "\n", with: "\n  ")))
                 }
             }
         }

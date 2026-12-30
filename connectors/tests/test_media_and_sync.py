@@ -109,3 +109,24 @@ def test_forecast_week():
         return {"current":{"weather_code":0}, "daily":{"time":[f"2026-12-{i}" for i in range(20,27)]}}
     text=cs.weather_city("31.22,121.44",service)[0][-1]
     assert "今天 2026-12-20" in text and "明天 2026-12-21" in text and "2026-12-26" in text
+
+
+def test_multiline_ocr_preserves_every_frame(monkeypatch):
+    text = "\n".join(f"[{t}s] " + ("\n  覆盖文字" * 80) for t in (0.1, 1.5, 2.7))
+    monkeypatch.setattr(content, "extract", lambda *args, **kwargs: text)
+    result = media.process(dict(protocol=media.PROTOCOL,request_id="movie",operation="frames",
+                                input={"handle":"film"}),assets={"film":b"fixture"},enabled={"frames"})
+    assert [s["time_s"] for s in result["segments"]] == [0.1,1.5,2.7]
+    assert all(s["text"].count("覆盖文字")==80 for s in result["segments"])
+
+
+def test_observation_time_is_not_a_revision(tmp_path):
+    first=RUNNER.write_snapshot(tmp_path/"a",[("1",-123,None,"title","body")])
+    again=RUNNER.write_snapshot(tmp_path/"b",[("1",-456,None,"title","body")],previous=first)
+    with closing(sqlite3.connect(again)) as db:
+        assert list(db.execute("SELECT ts FROM events"))==[(123,)]
+        assert not list(db.execute("SELECT id FROM changes"))
+    changed=RUNNER.write_snapshot(tmp_path/"c",[("1",456,None,"title","body")],previous=again)
+    with closing(sqlite3.connect(changed)) as db:
+        assert list(db.execute("SELECT ts FROM events"))==[(456,)]
+        assert list(db.execute("SELECT id FROM changes"))==[("1",)]

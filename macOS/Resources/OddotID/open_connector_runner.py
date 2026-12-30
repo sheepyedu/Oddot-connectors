@@ -1283,6 +1283,11 @@ def write_snapshot(
             for row in events:
                 key = row[0]
                 old = db.execute("SELECT * FROM events WHERE id=?", (key,)).fetchone()
+                # A source without a business timestamp must not become a
+                # revision merely because another sync observed it later.
+                if row[1] < 0:
+                    stamp = old[1] if old and old[2:] == row[2:] else -row[1]
+                    row = (key, stamp, *row[2:])
                 if old == row:
                     continue
                 db.execute("DELETE FROM tombstones WHERE id=?", (key,))
@@ -2282,7 +2287,7 @@ def _map_records_to_events(
         rec_id = _render_mapping_value(item, id_expr).strip() or ("item-%d" % (idx + 1))
         title = _render_mapping_value(item, title_expr).strip()
         body = _render_mapping_value(item, body_expr).strip()
-        ts = parse_timestamp_ms(_extract_path(item, time_expr) if time_expr else None, fallback_ms=now_ms)
+        ts = parse_timestamp_ms(_extract_path(item, time_expr) if time_expr else None, fallback_ms=-now_ms)
         mine = _parse_mine(_extract_path(item, mine_expr)) if mine_expr else None
         clean_title = apply_redaction(title, redaction_rules, secret_values)
         clean_body = apply_redaction(body, redaction_rules, secret_values)
@@ -2571,7 +2576,7 @@ def _sync_command(
                 raise RunnerError("protocol_error", "Records require a stable id")
             rec_id = str(msg["id"])
             ts_raw = msg.get("ts") if "ts" in msg else msg.get("time")
-            ts = parse_timestamp_ms(ts_raw, fallback_ms=now_ms)
+            ts = parse_timestamp_ms(ts_raw, fallback_ms=-now_ms)
             mine = _parse_mine(msg.get("mine"))
             title = apply_redaction(str(msg.get("title") or ""), redaction_rules, secret_values)
             body = apply_redaction(str(msg.get("body") or ""), redaction_rules, secret_values)

@@ -1,0 +1,29 @@
+{
+  "connector": "linear",
+  "mode": "official_graphql_readonly",
+  "portal": "https://linear.app/settings/api",
+  "endpoint": "https://api.linear.app/graphql",
+  "sample_graphql_response": {
+    "data": {
+      "issues": {
+        "nodes": [
+          {
+            "id": "issue_sample_001",
+            "identifier": "ODD-142",
+            "title": "优化连接器离线导入体验",
+            "description": "为本地导出目录增加一键脚本与自动检测提示。",
+            "updatedAt": "2026-12-28T11:20:00Z",
+            "url": "https://linear.app/demo/issue/ODD-142",
+            "state": {
+              "name": "In Progress"
+            }
+          }
+        ],
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      }
+    }
+  }
+}

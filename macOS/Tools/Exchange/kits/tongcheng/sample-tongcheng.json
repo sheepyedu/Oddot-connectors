@@ -1,0 +1,41 @@
+{
+  "orders": [
+    {
+      "order_id": "TC2026122900772345",
+      "category": "flight",
+      "status": "预订",
+      "flight_no": "HO1251",
+      "departure": "上海虹桥T2",
+      "arrival": "北京大兴",
+      "depart_time": "2027-01-05 09:15",
+      "updated_at": "2026-12-28T09:00:00+08:00"
+    },
+    {
+      "order_id": "TC2026122900772345",
+      "category": "flight",
+      "status": "出票",
+      "flight_no": "HO1251",
+      "departure": "上海虹桥T2",
+      "arrival": "北京大兴",
+      "depart_time": "2027-01-05 09:15",
+      "updated_at": "2026-12-28T09:12:00+08:00"
+    },
+    {
+      "order_id": "TC2026122900886789",
+      "category": "hotel",
+      "status": "预订",
+      "hotel_name": "苏州金鸡湖示例酒店",
+      "check_in": "2027-01-08",
+      "check_out": "2027-01-09",
+      "room_type": "湖景双床房",
+      "updated_at": "2026-12-28T14:00:00+08:00"
+    },
+    {
+      "order_id": "TC2026122900886789",
+      "category": "hotel",
+      "status": "取消",
+      "hotel_name": "苏州金鸡湖示例酒店",
+      "updated_at": "2026-12-29T08:30:00+08:00"
+    }
+  ]
+}

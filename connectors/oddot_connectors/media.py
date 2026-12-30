@@ -1,0 +1,133 @@
+"""Oddot media v1. The host supplies bytes, never URLs, file names or credentials."""
+import base64
+import hashlib
+import json
+import os
+import re
+import subprocess
+import zipfile
+from pathlib import Path
+from xml.etree.ElementTree import ParseError
+
+from .runtime_env import data_home
+
+PROTOCOL = "oddot.media.v1"
+PINS = {'ocr': '0924852745343c731e1f7a6ff16920bc99aff1ec34a8a9ce4820fc1ddeb77655', 'frames': '71810416b944aac2cce046e35c828308d90736a4455d520d17074b4bb812d92b', 'transcribe': '97637180ccf6d518ae4e20f2b3abd2823ec44f5929e6293bdf407fecdc0c7944', 'document': 'e23838fb89d49dd1bd2ee1ee3067560fbe372d68ef91a3f1c6f16180ab7b729f'}
+LIMIT = 16 * 1024 * 1024
+KINDS = {"image":"ocr", "video":"frames", "media":"frames", "audio":"transcribe", "file":"document",
+         "图片":"ocr", "视频":"frames", "语音":"transcribe", "文件":"document"}
+
+
+def installed(root=None):
+    folder = (root or data_home()) / "oddot" / "media-v1"
+    available = set()
+    if folder.is_symlink() or folder.parent.is_symlink():
+        return available
+    for operation, digest in PINS.items():
+        path = folder / (operation + ".json")
+        try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 4096:
+                continue
+            if hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+                available.add(operation)
+        except OSError:
+            continue
+    return available
+
+
+def process(request, *, assets=None, enabled=None):
+    """Process one untrusted envelope, without opening caller-controlled paths."""
+    result = {"protocol": PROTOCOL, "status": "unsupported", "segments": [], "missing": []}
+
+    def fail(status):
+        result.update(status=status, missing=[{"reason":status}])
+        return result
+
+    if not isinstance(request, dict) or request.get("protocol") != PROTOCOL:
+        return fail("invalid")
+    rid = request.get("request_id")
+    if not isinstance(rid, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", rid):
+        return fail("invalid")
+    result["request_id"] = rid
+    op = request.get("operation")
+    if not isinstance(op, str) or op not in PINS:
+        return fail("unsupported")
+    allowed = installed() if enabled is None else enabled
+    if op not in allowed:
+        return fail("not_installed")
+    inp = request.get("input")
+    if not isinstance(inp, dict) or set(inp) - {"mime", "data_base64", "content", "handle", "digest"}:
+        return fail("invalid")
+    if sum(x in inp for x in ("data_base64", "content", "handle")) != 1:
+        return fail("invalid")
+    try:
+        from .feishu.content import extract, visible
+        from .feishu.query import redact
+        if "content" in inp:
+            if op != "document" or len(json.dumps(inp["content"])) > 262144:
+                return fail("invalid")
+            text = visible(inp["content"])
+        else:
+            if "handle" in inp:
+                handle = inp["handle"]
+                if not isinstance(handle, str) or not assets or handle not in assets:
+                    return fail("denied")
+                data = assets[handle]
+            else:
+                encoded = inp["data_base64"]
+                if not isinstance(encoded, str) or len(encoded) > LIMIT * 4 // 3 + 4:
+                    return fail("limit")
+                data = base64.b64decode(encoded, validate=True)
+            if not isinstance(data, bytes) or not data or len(data)>LIMIT:
+                return fail("limit")
+            digest = hashlib.sha256(data).hexdigest()
+            if inp.get("digest", digest) != digest:
+                return fail("invalid")
+            mime = inp.get("mime", "")
+            if not isinstance(mime, str):
+                return fail("invalid")
+            kind = {"ocr":"image","transcribe":"audio","frames":"video","document":"file"}[op]
+            suffix = {"text/plain":".txt","text/markdown":".md","text/csv":".csv",
+                "application/pdf":".pdf",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document":".docx",
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation":".pptx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":".xlsx"}.get(mime, "")
+            if op == "document" and mime == "application/json":
+                text = visible(json.loads(data.decode("utf-8")))
+            else:
+                text = extract(data, kind, suffix, capabilities=allowed)
+        lines = text.splitlines() if op == "frames" else [text]
+        for line in lines[:32]:
+            if not line.strip():
+                continue
+            segment = {"method":op, "text":redact(line[:16000])}
+            if op=="frames" and (stamp := re.match(r"^\[(\d+(?:\.\d+)?)s\]", line)):
+                segment["time_s"] = float(stamp.group(1))
+            result["segments"].append(segment)
+        result["status"] = "ok" if result["segments"] else "empty"
+        return result
+    except (ValueError, TypeError, KeyError, RecursionError, zipfile.BadZipFile, ParseError):
+        return fail("invalid")
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return fail("unavailable")
+
+
+def handle(value, *, assets=None, enabled=None):
+    if isinstance(value, list):
+        if len(value)>24:
+            raise ValueError("batch_limit")
+        return [process(row, assets=assets, enabled=enabled) for row in value]
+    return process(value, assets=assets, enabled=enabled)
+
+
+if __name__ == "__main__":
+    import sys
+    for index, line in enumerate(sys.stdin.buffer):
+        if index>=24:
+            break
+        try:
+            value = json.loads(line) if len(line)<=24*1024*1024 else None
+            response = handle(value)
+        except (ValueError, RecursionError):
+            response = {"status": "invalid", "segments":[]}
+        print(json.dumps(response, ensure_ascii=False), flush=True)

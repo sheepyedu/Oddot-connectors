@@ -1,0 +1,32 @@
+{
+  "data_source": "航班管家 DAST (dast.133.cn)",
+  "exported_at": "2026-12-29T10:15:00+08:00",
+  "read_only": true,
+  "flights": [
+    {
+      "flight_no": "CA1501",
+      "airline": "中国国际航空",
+      "flight_date": "2026-12-29",
+      "dep_airport": "北京首都 PEK",
+      "arr_airport": "上海虹桥 SHA",
+      "status": "预计延误",
+      "scheduled_dep": "11:30",
+      "estimated_dep": "12:05",
+      "scheduled_arr": "13:45",
+      "estimated_arr": "14:15",
+      "terminal": "T3",
+      "gate": "C28",
+      "airport_weather": "PEK 晴 2°C 能见度 10km；SHA 阵雨 11°C",
+      "observed_at": "2026-12-29T10:12:00+08:00",
+      "data_source": "航班管家 DAST (dast.133.cn)",
+      "delay_prediction": {
+        "probability": "68%",
+        "minutes": 35,
+        "on_time_rate": "82%",
+        "reason": "前序航班晚到与华东航路流量控制",
+        "timestamp": "2026-12-29T10:12:00+08:00",
+        "data_source": "航班管家 DAST 延误预测模型 (dast.133.cn)"
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "connector": "caiyun-weather",
+  "mode": "official_remote_mcp",
+  "portal": "https://platform.caiyunapp.com",
+  "endpoint": "https://mcp-weather.caiyunapp.com/mcp",
+  "auth_header": "X-Caiyun-API-Key",
+  "sample_tools": [
+    {
+      "name": "get_realtime_weather",
+      "risk": "read",
+      "description": "查询实时天气与空气质量"
+    },
+    {
+      "name": "get_minutely_precipitation",
+      "risk": "read",
+      "description": "查询未来两小时分钟级降水预报"
+    }
+  ]
+}

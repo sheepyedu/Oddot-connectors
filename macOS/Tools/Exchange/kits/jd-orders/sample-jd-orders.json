@@ -1,0 +1,75 @@
+{
+  "platform": "jd",
+  "exporter": "jd_order_exporter",
+  "exported_at": "2026-12-28T11:00:00+08:00",
+  "orders": [
+    {
+      "parent_order_id": "298765432101",
+      "order_time": "2026-12-15 20:18:05",
+      "shop": "京东自营数码旗舰店",
+      "status": "已完成",
+      "packages": [
+        {
+          "package_id": "298765432102",
+          "carrier": "京东物流",
+          "tracking_number": "JDVA26019876543",
+          "status": "已签收",
+          "items": [
+            {
+              "sku_id": "100088123456",
+              "sku_name": "27英寸 4K IPS 护眼显示器",
+              "spec": "27英寸 / Type-C 90W 反向供电",
+              "quantity": 1,
+              "actual_paid": "1899.00",
+              "invoice": {
+                "invoice_no": "26312000000188994411",
+                "invoice_title": "个人",
+                "invoice_url": "https://invoice.jd.com/example/26312000000188994411"
+              },
+              "warranty": {
+                "warranty_period": "3年上门换新质保",
+                "warranty_until": "2029-12-15",
+                "warranty_url": "https://myjd.jd.com/afs/example/100088123456"
+              }
+            }
+          ]
+        },
+        {
+          "package_id": "298765432103",
+          "carrier": "京东物流",
+          "tracking_number": "JDVA26019876599",
+          "status": "已签收",
+          "items": [
+            {
+              "sku_id": "100088654321",
+              "sku_name": "桌面气压显示器支架",
+              "spec": "承重 2-9kg / 深空灰",
+              "quantity": 1,
+              "actual_paid": "169.00",
+              "invoice": {
+                "invoice_no": "26312000000188994412",
+                "invoice_title": "个人"
+              },
+              "warranty": {
+                "warranty_period": "1年质保",
+                "warranty_until": "2027-12-15"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "refunds": [
+    {
+      "order_id": "298765432101",
+      "sub_order_id": "298765432103",
+      "sku_id": "100088654321",
+      "refund_id": "AFS20261220001",
+      "refund_amount": "20.00",
+      "refund_status": "价保退差成功",
+      "reason": "7天价保申请退差价",
+      "refund_time": "2026-12-20 11:15:00"
+    }
+  ]
+}

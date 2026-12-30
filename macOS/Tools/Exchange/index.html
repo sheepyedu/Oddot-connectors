@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>奇异点 · 开源连接器开放平台</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header>
+    <div class="brand-group">
+      <a href="/oddot/" class="brand-link">奇异点 · Oddot</a>
+      <span class="platform-pill" id="platform-pill">开源连接器开放平台</span>
+    </div>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="#catalog" id="nav-catalog">浏览目录</a>
+      <a href="#submit-pr" id="nav-submit">开发者投稿 (GitHub PR)</a>
+      <a href="#validator" id="nav-validator">在线校验器</a>
+      <a href="#docs" id="nav-docs">开发文档</a>
+      <a href="#share" id="nav-share">快速分享 ↗</a>
+      <button type="button" id="lang-toggle" class="lang-toggle" aria-pressed="false" aria-label="切换语言 / Switch language">中 / EN</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro" id="catalog">
+      <small>ODDOT　/　OPEN CONNECTOR PLATFORM</small>
+      <h1 id="catalog-heading">开源连接器目录</h1>
+      <div class="intro-actions">
+        <button type="button" id="refresh">刷新目录</button>
+        <a class="action-link" id="intro-validator-link" href="#validator">在线校验 Manifest v2</a>
+        <a class="action-link action-link-subtle" id="intro-pr-link" href="#submit-pr">GitHub PR 投稿 ↗</a>
+        <span id="status" class="status-text" aria-live="polite"></span>
+      </div>
+      <p id="intro-desc">点击任意卡片上的「在奇异点中一键安装 ⚡」即可通过 oddot:// 协议直达 Oddot 完成哈希与权限核验，或点「3 步极简接入」查看极简步骤；也可以离线下载 .oddotpkg 社区包或指南脚本包（ZIP），解压审阅全部明文文件后再手动导入（不含闭源二进制程序）。</p>
+    </section>
+
+    <aside id="security-notice">来自第三方的连接器。请核实来源、权限和读取范围，避免个人信息泄露。请勿在本站输入账号、令牌或聊天记录。</aside>
+
+    <section class="catalog-controls" aria-label="搜索与筛选连接器">
+      <div class="search-row">
+        <label class="sr-only" for="search">搜索连接器</label>
+        <input type="search" id="search" placeholder="搜索连接器：淘宝、外卖、地图、12306、小红书、笔记、健康、账单、MCP、作者、ID…" autocomplete="off" spellcheck="false">
+        <button type="button" id="clear-search" class="ghost-btn" hidden>清除</button>
+      </div>
+      <div class="filter-group" id="tier-filters" role="group" aria-label="按通道类型筛选">
+        <button type="button" class="pill active" data-filter-type="all" data-value="all" aria-pressed="true">全部</button>
+        <button type="button" class="pill pill-official" data-filter-type="tier" data-value="official" aria-pressed="false">官方通道</button>
+        <button type="button" class="pill pill-local" data-filter-type="tier" data-value="localOffline" aria-pressed="false">纯本地离线</button>
+        <button type="button" class="pill pill-community" data-filter-type="tier" data-value="community" aria-pressed="false">社区扩展</button>
+      </div>
+      <div class="filter-group" id="category-filters" role="group" aria-label="按场景分类筛选">
+        <button type="button" class="pill" data-filter-type="category" data-value="office" aria-pressed="false">办公笔记</button>
+        <button type="button" class="pill" data-filter-type="category" data-value="mapsTravel" aria-pressed="false">地图出行</button>
+        <button type="button" class="pill" data-filter-type="category" data-value="commerceLife" aria-pressed="false">电商生活</button>
+        <button type="button" class="pill" data-filter-type="category" data-value="socialMedia" aria-pressed="false">影音社交</button>
+        <button type="button" class="pill" data-filter-type="category" data-value="financeBills" aria-pressed="false">金融账单</button>
+        <button type="button" class="pill" data-filter-type="category" data-value="smartHealth" aria-pressed="false">智能健康</button>
+      </div>
+      <div class="filter-group" id="runtime-filters" role="group" aria-label="按运行模式筛选">
+        <span class="filter-label" id="runtime-filter-label">运行模式</span>
+        <button type="button" class="pill pill-runtime" data-filter-type="runtime" data-value="mcp-remote" aria-pressed="false">MCP</button>
+        <button type="button" class="pill pill-runtime" data-filter-type="runtime" data-value="mcp-stdio" aria-pressed="false">Stdio</button>
+        <button type="button" class="pill pill-runtime" data-filter-type="runtime" data-value="declarative-http" aria-pressed="false">声明式</button>
+        <button type="button" class="pill pill-runtime" data-filter-type="runtime" data-value="local-file" aria-pressed="false">本地离线</button>
+        <button type="button" class="pill pill-runtime" data-filter-type="runtime" data-value="script-bridge" aria-pressed="false">脚本</button>
+      </div>
+    </section>
+
+    <div id="list" aria-live="polite">正在读取目录…</div>
+
+    <section id="validator" class="platform-section" aria-labelledby="validator-title">
+      <div class="section-head">
+        <div>
+          <small>CLIENT-SIDE VALIDATOR · ZERO UPLOAD</small>
+          <h2 id="validator-title">Manifest v2 / Codex mcp.json 在线校验与预览器</h2>
+        </div>
+        <span class="privacy-chip" id="validator-privacy-chip">纯浏览器本地执行 · 零数据上传</span>
+      </div>
+      <p id="validator-desc">在发起 GitHub PR 前，直接粘贴你的 manifest.json（oddot.connector.v2）或 Codex / Claude mcp.json，即时校验 Schema、预览用户在奇异点中看到的权限卡片、检测密钥泄露 / SSRF / 写操作门控，并可将 mcp.json 一键转换为标准 Manifest v2 骨架。</p>
+      <div class="validator-toolbar">
+        <button type="button" id="sample-manifest" class="ghost-btn">载入 Manifest v2 示例</button>
+        <button type="button" id="sample-mcp" class="ghost-btn">载入 Codex mcp.json 示例</button>
+        <button type="button" id="sample-unsafe" class="ghost-btn">载入风险样例（测试拦截）</button>
+        <button type="button" id="validator-clear" class="ghost-btn">清空</button>
+      </div>
+      <label class="sr-only" for="validator-input">粘贴 manifest.json 或 mcp.json 内容</label>
+      <textarea id="validator-input" rows="11" spellcheck="false" placeholder='粘贴 oddot.connector.v2 manifest.json 或 {"mcpServers": {...}}，全部校验仅在当前浏览器内存中完成…'></textarea>
+      <div class="validator-actions">
+        <button type="button" id="validate-btn">立即本地校验与预览</button>
+        <button type="button" id="copy-converted-btn" class="ghost-btn" hidden>复制生成的 Manifest v2</button>
+        <span id="validator-copy-status" class="status-text" aria-live="polite"></span>
+      </div>
+      <div id="validator-result" class="validator-result" aria-live="polite" hidden></div>
+    </section>
+
+    <section id="submit-pr" class="platform-section" aria-labelledby="submit-pr-title">
+      <div class="section-head">
+        <div>
+          <small>OPEN COMMUNITY REGISTRY</small>
+          <h2 id="submit-pr-title">开发者投稿：通过 GitHub PR 发布正式 .oddotpkg 连接器</h2>
+        </div>
+        <div id="registry-repo-slot"></div>
+      </div>
+      <p id="submit-pr-desc">想发布支持远程 MCP、本机 Stdio MCP、声明式适配器或明文脚本同步的完整连接器？通过开源社区注册表 sheepyedu/Oddot-connectors 提交 PR，CI 自动审计，合并后自动打包确定性 .oddotpkg、生成 Ed25519 签名并上线支持 SemVer 热更新的 index-v2.json 目录。</p>
+      <ol class="steps-grid">
+        <li>
+          <strong id="pr-step-1-title">1. Fork 并创建目录</strong>
+          <span id="pr-step-1-desc">在 connectors/&lt;id&gt;/ 中放置标准 manifest.json（schema_version: 2）、双语 README.md + README-en.md、双主题图标 assets/icon-{light,dark}.svg 与合成样本 samples/。</span>
+        </li>
+        <li>
+          <strong id="pr-step-2-title">2. 本地零依赖审计</strong>
+          <span id="pr-step-2-desc">运行 python3 scripts/ci_audit.py connectors/&lt;id&gt;，验证 Schema、process_exec、SSRF、密钥脱敏、点击数与严格 HTML 白名单安全。</span>
+        </li>
+        <li>
+          <strong id="pr-step-3-title">3. 发起 Pull Request</strong>
+          <span id="pr-step-3-desc">按 PR 模板说明权限理由；validate-pr.yml 会自动校验目录名、运行审计与干跑打包，并在评论区贴出结构化安全报告。</span>
+        </li>
+        <li>
+          <strong id="pr-step-4-title">4. 合并即自动签名上线</strong>
+          <span id="pr-step-4-desc">维护者审核合并后，publish-catalog.yml 自动产出 .oddotpkg、SHA256SUMS.txt 与 index-v2.json 并同步至线上目录。</span>
+        </li>
+      </ol>
+    </section>
+
+    <section id="docs" class="platform-section" aria-labelledby="docs-title">
+      <small>DEVELOPER DOCS</small>
+      <h2 id="docs-title">开发文档速览</h2>
+      <div class="docs-grid">
+        <div class="doc-card">
+          <h3 id="doc-card-1-title">标准运行模式</h3>
+          <p id="doc-card-1-desc">remote_mcp（远程 HTTPS MCP）、stdio_mcp（兼容 Codex mcp.json）、declarative（零代码 REST/RSS/本地离线/剪贴板）、sync_command（明文增量同步脚本）。</p>
+        </div>
+        <div class="doc-card">
+          <h3 id="doc-card-2-title">确定性 .oddotpkg 与热更新</h3>
+          <p id="doc-card-2-desc">基于标准 ZIP 的比特级确定性打包格式，配合 index-v2.json 中的 SemVer version、minAppVersion、sha256 与结构化 permissions，Oddot 客户端可自动检测新版本并比对权限差异。</p>
+        </div>
+        <div class="doc-card">
+          <h3 id="doc-card-3-title">极简 3 步体验与安全红线</h3>
+          <p id="doc-card-3-desc">每个连接器声明 estimated_clicks 与 quick_steps（可选严格白名单静态 guide.html，零脚本零外链）；stdio_mcp/sync_command 强制 process_exec: true，严禁闭源二进制、软链接与内网元数据 SSRF。</p>
+        </div>
+      </div>
+    </section>
+
+    <form id="share">
+      <small>QUICK SNAPSHOT SHARE</small>
+      <h2 id="share-title">快速分享本地快照模板</h2>
+      <p id="share-desc">发布可复用的本地 JSON 快照接入说明（v1 轻量模板）。用户在自己的设备上选择数据文件。仅提交下方三项公开文字，审核通过后可下载。</p>
+      <label><span id="share-lbl-name">名称</span><input name="name" maxlength="50" required></label>
+      <label><span id="share-lbl-scope">读取范围</span><input name="scope" maxlength="90" required></label>
+      <label><span id="share-lbl-guide">首次接入步骤</span><textarea name="guide" rows="5" maxlength="4000" required placeholder="说明如何导出含 records 数组的 JSON。每条记录有 title 和 summary 两个文字字段。"></textarea></label>
+      <label><input type="checkbox" required> <span id="share-lbl-consent">我有权公开以上信息，已去除个人数据、密钥和链接。</span></label>
+      <button id="share-submit-btn">提交审核</button> <output></output>
+    </form>
+  </main>
+
+  <dialog id="quick-guide-dialog" class="quick-dialog" aria-labelledby="quick-guide-title">
+    <div class="quick-dialog-head">
+      <div>
+        <small>3-STEP QUICK CONNECT</small>
+        <h2 id="quick-guide-title">3 步极简接入</h2>
+      </div>
+      <button type="button" id="quick-guide-close" class="ghost-btn" aria-label="关闭">关闭 ✕</button>
+    </div>
+    <div id="quick-guide-body" class="quick-dialog-body"></div>
+  </dialog>
+
+  <script src="site.js"></script>
+</body>
+</html>

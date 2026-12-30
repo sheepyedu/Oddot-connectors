@@ -1,0 +1,59 @@
+name: Publish Connector Catalog
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "connectors/**"
+      - "scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-connector-catalog
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    name: Build .oddotpkg & Deploy Catalog
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit all community connectors
+        run: |
+          python3 scripts/ci_audit.py --all --allow-empty --connectors-dir connectors
+
+      - name: Build deterministic .oddotpkg archives & index-v2.json
+        env:
+          ODDOT_REGISTRY_SIGNING_KEY: ${{ secrets.ODDOT_REGISTRY_SIGNING_KEY }}
+          ODDOT_CATALOG_BASE_URL: ${{ vars.ODDOT_CATALOG_BASE_URL || 'https://syhy.work/oddot-connectors/' }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 scripts/build_registry.py \
+            --connectors-dir connectors \
+            --output dist/community-v2 \
+            --base-url "$ODDOT_CATALOG_BASE_URL" \
+            --require-signature \
+            --registry-repo "https://github.com/$GITHUB_REPOSITORY"
+          ls -la dist/community-v2 dist/community-v2/packages
+          cat dist/community-v2/SHA256SUMS.txt
+
+      - name: Upload catalog artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oddot-community-v2-catalog
+          path: dist/community-v2
+          retention-days: 30
+
+      # Deployment is separate from signing. A release operator verifies the
+      # immutable artifact and switches catalogs atomically on the official host.

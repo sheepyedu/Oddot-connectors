@@ -1,0 +1,83 @@
+{
+  "format": "oddot.connector.v2",
+  "schema_version": 2,
+  "id": "csv-ledger-sync",
+  "version": "1.0.0",
+  "name": "本地 CSV 账单同步",
+  "name_en": "Local CSV Ledger Sync",
+  "scope": "基于 JSONL Sync Protocol 增量解析本地 CSV 账单，自动脱敏手机号、车牌与票号",
+  "scope_en": "Incremental local CSV ledger importer using Oddot JSONL Sync Protocol with PII redaction",
+  "author": {
+    "name": "Oddot Community Examples",
+    "url": "https://github.com/sheepyedu/Oddot-connectors",
+    "github": "sheepyedu"
+  },
+  "repository": "https://github.com/sheepyedu/Oddot-connectors",
+  "license": "MIT",
+  "category": "financeBills",
+  "declared_tier": "localOffline",
+  "keywords": ["csv", "ledger", "finance", "sync-command", "offline"],
+  "estimated_clicks": 2,
+  "quick_steps": [
+    {
+      "title_zh": "选择本地 CSV 账单文件",
+      "title_en": "Select Local CSV Ledger File",
+      "detail_zh": "选择导出的 `.csv` 账单文件，数据 100% 在本机处理，不经过任何云端服务器。",
+      "detail_en": "Choose an exported `.csv` ledger file. Everything stays 100% on your Mac with zero network calls."
+    },
+    {
+      "title_zh": "一键同步并自动脱敏",
+      "title_en": "Sync Incrementally & Redact PII",
+      "detail_zh": "后续同步仅导入新增账目，并自动隐藏手机号、车牌号与票号。",
+      "detail_en": "Follow-up syncs only import new rows while automatically redacting phone numbers, plates, and ticket numbers."
+    }
+  ],
+  "hot_update": {
+    "channel": "catalog",
+    "min_app_version": "0.11.0"
+  },
+  "icons": {
+    "light": "assets/icon-light.svg",
+    "dark": "assets/icon-dark.svg",
+    "symbol": "tablecells.badge.ellipsis",
+    "accent_hex": "#1B6B52"
+  },
+  "guides": {
+    "human_zh": "README.md",
+    "human_en": "README-en.md",
+    "agent_zh": "AGENT.md",
+    "agent_en": "AGENT.md",
+    "skill": "SKILL.md",
+    "quick_html_zh": "guide.html",
+    "quick_html_en": "guide-en.html"
+  },
+  "runtime": {
+    "type": "sync_command",
+    "command": "python3",
+    "args": ["adapter/sync.py"],
+    "runtime_hint": "python",
+    "timeout_s": 30,
+    "redaction": ["phone", "plate", "ticket", "secrets"]
+  },
+  "user_config": [
+    {
+      "key": "csv_path",
+      "type": "file",
+      "label_zh": "CSV 账单文件",
+      "label_en": "CSV Ledger File",
+      "placeholder_zh": "选择导出的 .csv 账单文件",
+      "placeholder_en": "Select exported .csv ledger file",
+      "required": true
+    }
+  ],
+  "permissions": {
+    "network_domains": [],
+    "local_network": false,
+    "filesystem": ["user_selected"],
+    "clipboard": false,
+    "macos_tcc": [],
+    "process_exec": true,
+    "write_tools": false,
+    "redaction": ["phone", "plate", "ticket", "secrets"]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "connector": "tianyancha",
+  "mode": "official_remote_mcp_readonly",
+  "portal": "https://mcp.tianyancha.com",
+  "endpoint": "https://mcp.tianyancha.com/mcp",
+  "sample_tools": [
+    {
+      "name": "search_enterprise",
+      "risk": "read",
+      "description": "查询企业基本信息与董监高架构"
+    },
+    {
+      "name": "query_equity_graph",
+      "risk": "read",
+      "description": "查询公开股权穿透与受益所有人信息"
+    }
+  ]
+}

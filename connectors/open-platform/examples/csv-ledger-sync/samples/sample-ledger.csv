@@ -1,0 +1,5 @@
+tx_id,date,merchant,category,amount,currency,direction,note
+tx-20260301-01,2026-03-01T08:45:00Z,Blue Bottle Coffee,Dining,-38.00,CNY,out,Morning latte; receipt contact 13987654321
+tx-20260301-02,2026-03-01T13:20:00Z,Airport Express Parking,Transport,-65.00,CNY,out,Parking fee for 京A88888 at Terminal 3
+tx-20260302-01,2026-03-02T19:10:00Z,China Eastern Airlines,Travel,-1280.00,CNY,out,SHA-PEK flight 电子客票号: 781-2345678901
+tx-20260303-01,2026-03-03T10:00:00Z,Bookstore Refund,Refund,56.00,CNY,in,Returned duplicate paperback order

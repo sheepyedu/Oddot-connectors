@@ -1,0 +1,26 @@
+{
+  "watchlist": [
+    {
+      "id": "demo-wh1000xm5",
+      "title": "索尼 WH-1000XM5 头戴式无线降噪耳机",
+      "mall": "京东自营",
+      "page_price": 2499,
+      "coupon_terms": "满2000减200平台券 + 国家补贴立减15%",
+      "final_price": 1954.15,
+      "target_price": 1900,
+      "source_url": "https://www.smzdm.com/p/example-wh1000xm5/",
+      "fetched_at": "2026-12-29T10:15:00+08:00"
+    },
+    {
+      "id": "demo-ssd-2tb",
+      "title": "致态 TiPlus7100 2TB PCIe 4.0 固态硬盘",
+      "mall": "天猫官方旗舰店",
+      "page_price": 899,
+      "coupon_terms": "88VIP 满500减50消费券 + 店铺满减30",
+      "final_price": 819,
+      "target_price": 800,
+      "source_url": "https://www.smzdm.com/p/example-tiplus7100/",
+      "fetched_at": "2026-12-29T10:16:00+08:00"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "connector": "yuque",
+  "mode": "official_openapi_v2_readonly",
+  "portal": "https://www.yuque.com/settings/tokens",
+  "endpoint": "https://www.yuque.com/api/v2",
+  "auth_header": "X-Auth-Token",
+  "sample_docs": {
+    "data": [
+      {
+        "id": 900101,
+        "slug": "architecture-notes",
+        "title": "奇异点连接器安全基线笔记",
+        "description": "记录纯标准库适配、SSRF 防护与本地加密缓存要点。",
+        "updated_at": "2026-12-28T15:00:00Z"
+      }
+    ]
+  }
+}

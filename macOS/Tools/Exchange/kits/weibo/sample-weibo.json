@@ -1,0 +1,59 @@
+{
+  "source": "weibo-cli",
+  "mode": "read_only_export",
+  "exported_at": "2026-12-29T10:30:00+08:00",
+  "statuses": [
+    {
+      "mid": "5116234567890123",
+      "idstr": "5116234567890123",
+      "mblogid": "P8xAbCdEf",
+      "created_at": "Tue Dec 29 09:15:20 +0800 2026",
+      "text": "本地优先的个人知识库真的省心，把关注过的长文、播客和收藏统一整理在一起，随时检索。",
+      "user": {
+        "idstr": "10086001",
+        "screen_name": "林间笔记君"
+      },
+      "reposts_count": 18,
+      "comments_count": 12,
+      "attitudes_count": 96,
+      "url": "https://weibo.com/10086001/P8xAbCdEf"
+    },
+    {
+      "mid": "5116234567890456",
+      "idstr": "5116234567890456",
+      "mblogid": "P8xGhIjKl",
+      "created_at": "Mon Dec 28 21:40:00 +0800 2026",
+      "text": "周末整理了 2026 年读过的 12 本系统设计与历史书籍，顺手把书单分享出来供参考。",
+      "user": {
+        "idstr": "10086002",
+        "screen_name": "书房观察室"
+      },
+      "reposts_count": 42,
+      "comments_count": 27,
+      "attitudes_count": 215,
+      "url": "https://weibo.com/10086002/P8xGhIjKl",
+      "retweeted_status": {
+        "mid": "5116000000000001",
+        "user": {
+          "screen_name": "年度阅读计划"
+        },
+        "text": "坚持每月精读一本好书，年底回顾收获很大。"
+      }
+    },
+    {
+      "mid": "5116234567890789",
+      "idstr": "5116234567890789",
+      "mblogid": "P8xMnOpQr",
+      "created_at": "2026-12-27T16:05:00+08:00",
+      "text": "今天试了下命令行导出关注动态，只读不写非常稳妥。",
+      "user": {
+        "idstr": "10086003",
+        "screen_name": "效率工具箱"
+      },
+      "reposts_count": 5,
+      "comments_count": 3,
+      "attitudes_count": 34,
+      "url": "https://weibo.com/10086003/P8xMnOpQr"
+    }
+  ]
+}

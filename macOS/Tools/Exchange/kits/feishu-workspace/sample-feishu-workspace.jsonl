@@ -1,0 +1,7 @@
+{"_type":"header","source":"lark-cli","exported_at":"2026-12-29T09:00:00Z"}
+{"kind":"calendar","tenant_key":"tenant_acme_01","event_id":"evt_20261229_standup","summary":"产品研发晨会","calendar_name":"主日历","start_time":{"timestamp":"1766973600"},"end_time":{"timestamp":"1766975400"},"location":{"name":"A302 会议室"},"description":"同步本周连接器开发进度与测试回归结果。"}
+{"kind":"calendar","tenant_key":"tenant_acme_01","event_id":"evt_20261230_review","summary":"季度安全合规评审","calendar_name":"主日历","start_time":"2026-12-30T14:00:00+08:00","end_time":"2026-12-30T15:30:00+08:00","location":"线上会议","description":"核对只读权限边界与写入确认弹窗体验。"}
+{"kind":"doc","tenant_key":"tenant_acme_01","token":"docx_spec_a1_001","name":"Oddot 个人办公连接器设计规范","type":"docx","url":"https://open.feishu.cn/document/example-spec","modified_time":"2026-12-28T16:20:00+08:00","owner":"架构组","excerpt":"定义 flomo、腾讯会议、飞书工作台与知乎 MCP 的只读同步和写操作门禁标准。"}
+{"kind":"doc","tenant_key":"tenant_acme_01","token":"sheet_roadmap_q1","name":"Q1 数据源路线图","type":"sheet","url":"https://open.feishu.cn/document/example-roadmap","modified_time":"2026-12-27T11:10:00+08:00","owner":"产品组","excerpt":"按优先级排期个人笔记、会议纪要与公开收藏夹连接器。"}
+{"kind":"task","tenant_key":"tenant_acme_01","guid":"task_9001","summary":"核验 lark-cli 导出脚本权限位","completed_at":"0","due":{"timestamp":"1767110400"},"description":"确保 .command 脚本为 0755 并通过 bash -n 语法检查。"}
+{"kind":"task","tenant_key":"tenant_acme_01","guid":"task_9002","summary":"整理飞书只读 OpenAPI 字段映射","completed_at":"1766920000","due":{"timestamp":"1766937600"},"description":"已完成日历 v4、任务 v2、云空间 v1 只读字段核对。"}

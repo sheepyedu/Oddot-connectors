@@ -1,0 +1,45 @@
+{
+  "platform": "pinduoduo",
+  "exporter": "FaustDream/Reflow",
+  "exported_at": "2026-12-28T11:30:00+08:00",
+  "orders": [
+    {
+      "order_id": "261219-884422001122334",
+      "shop": "百亿补贴官方精选店",
+      "title": "氮化镓 65W 三口快充头",
+      "spec": "冰川白 / 含 1.5m 100W 编织线",
+      "quantity": 1,
+      "group_buy_status": "拼单成功",
+      "group_size": 2,
+      "actual_paid": "68.90",
+      "status": "已签收",
+      "carrier": "圆通速递",
+      "tracking_number": "YT8834561290123",
+      "order_time": "2026-12-19 19:40:12"
+    },
+    {
+      "order_id": "261223-995511002233445",
+      "shop": "鲜果直发旗舰店",
+      "title": "赣南脐橙 5斤家庭装",
+      "spec": "中大果 75-85mm / 净重5斤",
+      "quantity": 1,
+      "group_buy_status": "拼单成功",
+      "group_size": 2,
+      "actual_paid": "24.80",
+      "status": "交易完成",
+      "carrier": "极兔速递",
+      "tracking_number": "JT5200198823456",
+      "order_time": "2026-12-23 08:15:30"
+    }
+  ],
+  "refunds": [
+    {
+      "order_id": "261223-995511002233445",
+      "refund_id": "PDDRF2026122601",
+      "refund_amount": "5.00",
+      "refund_status": "部分退款成功",
+      "reason": "运输途中碰伤2颗果子，商家补偿",
+      "refund_time": "2026-12-26 14:20:00"
+    }
+  ]
+}

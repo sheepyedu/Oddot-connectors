@@ -1,0 +1,45 @@
+{
+  "source": "oddot-bilibili-community-kit-sample",
+  "exported_at": "2026-12-28T12:00:00+08:00",
+  "watchlist": [
+    {
+      "title": "零基础系统学 SQLite 底层 B-Tree 索引原理",
+      "author": "数据库架构课堂",
+      "url": "https://www.bilibili.com/video/BV1Ab4y1K7mD?p=2&t=125",
+      "part_title": "P2 页分裂与页合并动画拆解",
+      "tags": ["SQLite", "数据库", "后端"],
+      "my_note": "02:05 处演示了 WAL 日志写放大对比，下周做索引优化时回看。",
+      "saved_at": "2026-12-27T20:15:00+08:00"
+    },
+    {
+      "title": "手冲咖啡萃取率与研磨度实测指南",
+      "author": "咖啡实验室小宇",
+      "url": "https://www.bilibili.com/video/BV1Cx411q7nP?t=312",
+      "tags": ["手冲咖啡", "生活方式"],
+      "my_note": "05:12 给出浅烘豆 91°C 三段式注水时间节点。",
+      "saved_at": "2026-12-28T09:40:00+08:00"
+    }
+  ],
+  "creator_videos": [
+    {
+      "arc": {
+        "bvid": "BV1Qy411r7zK",
+        "title": "2026 本地知识库工作流实战：如何用离线工具整理年度笔记",
+        "tname": "知识·科技",
+        "duration": 745,
+        "pubdate": 1766544000,
+        "author": "示例创作者"
+      },
+      "stat": {
+        "view": 24680,
+        "like": 1820,
+        "coin": 640,
+        "favorite": 1290,
+        "danmaku": 185,
+        "reply": 112,
+        "share": 230
+      },
+      "my_note": "获批 bilibili/toy 创作者导出指标快照示例。"
+    }
+  ]
+}

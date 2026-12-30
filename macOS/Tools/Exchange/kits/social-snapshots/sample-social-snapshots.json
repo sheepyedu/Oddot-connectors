@@ -1,0 +1,44 @@
+{
+  "records": [
+    {
+      "source": "douban",
+      "douban_id": "db_sample_101",
+      "subject": {
+        "title": "人类简史（示例书目）",
+        "type": "book",
+        "url": "https://book.douban.com/subject/100001/"
+      },
+      "status": "读过",
+      "rating": 5,
+      "tags": [
+        "历史",
+        "通识"
+      ],
+      "comment": "视角宏大，适合作为跨学科通识读物。",
+      "mark_date": "2026-12-20"
+    },
+    {
+      "source": "xiaohongshu",
+      "note_id": "xhs_sample_202",
+      "title": "冬季手冲咖啡水温与研磨度参考",
+      "author": {
+        "nickname": "咖啡手记示例"
+      },
+      "tags": [
+        "手冲咖啡",
+        "生活记录"
+      ],
+      "desc": "浅烘豆推荐 92°C 水温、1:15 粉水比，三段式注水口感更干净。",
+      "collected_at": "2026-12-24T19:30:00+08:00"
+    },
+    {
+      "source": "jd",
+      "order_id": "JD202612250099",
+      "sku_name": "静音机械键盘 87 键（示例订单）",
+      "price": 399.0,
+      "shop": "示例外设自营店",
+      "status": "已完成",
+      "order_time": "2026-12-25 14:20:00"
+    }
+  ]
+}

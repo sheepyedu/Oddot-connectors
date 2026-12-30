@@ -1,0 +1,54 @@
+{
+  "tool": "qq-music-cli",
+  "edition": "community",
+  "disclaimer": "Third-party community local export (read-only). Unofficial web APIs may change.",
+  "exported_at": "2026-12-29T10:00:00+08:00",
+  "playlists": [
+    {
+      "id": "9012345601",
+      "name": "我喜欢",
+      "exported_at": "2026-12-29T10:00:00+08:00",
+      "songs": [
+        {
+          "mid": "0039MnYb0qxYhV",
+          "id": "97773",
+          "name": "晴天",
+          "singer": [{"name": "周杰伦"}],
+          "album": {"name": "叶惠美"},
+          "interval": 269
+        },
+        {
+          "mid": "001Qu4I30eVFYb",
+          "id": "102488",
+          "name": "Merry Christmas Mr. Lawrence",
+          "singer": [{"name": "坂本龙一"}],
+          "album": {"name": "BTTB"},
+          "interval": 274
+        }
+      ]
+    },
+    {
+      "id": "9012345602",
+      "name": "通勤与咖啡馆",
+      "exported_at": "2026-12-29T10:00:00+08:00",
+      "songs": [
+        {
+          "mid": "001Qu4I30eVFYb",
+          "id": "102488",
+          "name": "Merry Christmas Mr. Lawrence",
+          "singer": [{"name": "坂本龙一"}],
+          "album": {"name": "BTTB"},
+          "interval": 274
+        },
+        {
+          "mid": "0025NhlN2yWrP4",
+          "id": "449205",
+          "name": "稻香",
+          "singer": [{"name": "周杰伦"}],
+          "album": {"name": "魔杰座"},
+          "interval": 223
+        }
+      ]
+    }
+  ]
+}

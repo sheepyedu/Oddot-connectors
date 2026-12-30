@@ -1,0 +1,77 @@
+{
+  "platform": "vipshop",
+  "exported_at": "2026-12-28T12:00:00+08:00",
+  "orders": [
+    {
+      "order_id": "2612169087654321",
+      "brand": "安踏",
+      "shop": "安踏运动特卖专场",
+      "order_time": "2026-12-16 13:10:00",
+      "status": "已签收",
+      "carrier": "顺丰速运",
+      "tracking_number": "SF1608001122334",
+      "actual_paid": "458.00",
+      "discount": "40.00",
+      "return_deadline": "2026-12-30",
+      "items": [
+        {
+          "sub_order_id": "VIPSUB01",
+          "title": "氮科技轻量化慢跑鞋",
+          "spec": "42码 / 云雾灰",
+          "quantity": 1,
+          "actual_paid": "299.00"
+        },
+        {
+          "sub_order_id": "VIPSUB02",
+          "title": "速干透气运动长裤",
+          "spec": "L码 / 曜石黑",
+          "quantity": 1,
+          "actual_paid": "159.00"
+        }
+      ],
+      "refunds": [
+        {
+          "sub_order_id": "VIPSUB02",
+          "refund_id": "VIPRF2026122101",
+          "refund_type": "部分退货",
+          "refund_amount": "159.00",
+          "refund_quantity": 1,
+          "returned_item": "速干透气运动长裤",
+          "refund_status": "退货退款成功",
+          "reason": "裤长略短，仅退长裤保留跑鞋",
+          "refund_time": "2026-12-21 17:30:00"
+        }
+      ]
+    },
+    {
+      "order_id": "2612209087659988",
+      "brand": "鄂尔多斯",
+      "shop": "秋冬针织特卖专场",
+      "order_time": "2026-12-20 21:05:00",
+      "status": "交易关闭（已全额退款）",
+      "actual_paid": "680.00",
+      "items": [
+        {
+          "sub_order_id": "VIPSUB03",
+          "title": "纯羊毛圆领针织衫",
+          "spec": "M码 / 燕麦色",
+          "quantity": 1,
+          "actual_paid": "680.00"
+        }
+      ],
+      "refunds": [
+        {
+          "sub_order_id": "VIPSUB03",
+          "refund_id": "VIPRF2026122302",
+          "refund_type": "整单退款",
+          "refund_amount": "680.00",
+          "refund_quantity": 1,
+          "returned_item": "纯羊毛圆领针织衫",
+          "refund_status": "全额退款成功",
+          "reason": "颜色与预期不符，整单退回",
+          "refund_time": "2026-12-23 10:15:00"
+        }
+      ]
+    }
+  ]
+}

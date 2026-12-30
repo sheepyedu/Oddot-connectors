@@ -1,0 +1,21 @@
+{
+  "connector": "zhihu-open",
+  "mode": "official_readonly_https_api",
+  "portal": "https://developer.zhihu.com",
+  "endpoints": [
+    "https://openapi.zhihu.com/openapi/billboard/list",
+    "https://openapi.zhihu.com/openapi/search/global"
+  ],
+  "sample_billboard": {
+    "data": [
+      {
+        "id": "zh_demo_001",
+        "title": "本地 AI 个人知识库如何兼顾隐私与检索效率？",
+        "excerpt": "通过本地 SQLite 索引与受控工具调用，可以在保护数据边界的前提下提升整理效率。",
+        "heat_score": "482 万热度",
+        "link_url": "https://www.zhihu.com/question/1000001",
+        "updated_time": "2026-12-28T10:00:00Z"
+      }
+    ]
+  }
+}

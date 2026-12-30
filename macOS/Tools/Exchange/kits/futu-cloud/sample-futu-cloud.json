@@ -1,0 +1,23 @@
+{
+  "connector": "futu-cloud",
+  "mode": "official_remote_mcp",
+  "portal": "https://mcp.futunn.com/mcp",
+  "endpoint": "https://mcp.futunn.com/mcp",
+  "recommended_scopes": [
+    "quote:read",
+    "trade:read"
+  ],
+  "confirmation_policy": "Start with read-only scopes; any trade execution requires explicit strong confirmation.",
+  "sample_tools": [
+    {
+      "name": "get_quote",
+      "risk": "read",
+      "description": "查询港美A股实时行情与盘口"
+    },
+    {
+      "name": "list_positions",
+      "risk": "read",
+      "description": "查询账户持仓与盈亏概览"
+    }
+  ]
+}

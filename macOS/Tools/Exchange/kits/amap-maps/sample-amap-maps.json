@@ -1,0 +1,24 @@
+{
+  "connector": "amap-maps",
+  "mode": "official_remote_mcp",
+  "portal": "https://lbs.amap.com",
+  "endpoint": "https://mcp.amap.com/mcp",
+  "auth_mode": "Web Service Key (query parameter)",
+  "sample_tools": [
+    {
+      "name": "maps_geo",
+      "risk": "read",
+      "description": "将结构化地址转换为经纬度坐标"
+    },
+    {
+      "name": "maps_direction_driving",
+      "risk": "read",
+      "description": "驾车路线规划与预计耗时"
+    },
+    {
+      "name": "maps_around_search",
+      "risk": "read",
+      "description": "周边地点只读检索"
+    }
+  ]
+}

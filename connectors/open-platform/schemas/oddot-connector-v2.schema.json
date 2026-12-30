@@ -1,0 +1,862 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oddot.ai/schemas/oddot-connector-v2.schema.json",
+  "title": "Oddot Open Connector Manifest v2",
+  "description": "Manifest schema for Oddot Open Connector Platform packages (oddot.connector.v2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schema_version",
+    "id",
+    "version",
+    "name",
+    "name_en",
+    "scope",
+    "scope_en",
+    "author",
+    "category",
+    "declared_tier",
+    "runtime",
+    "permissions"
+  ],
+  "properties": {
+    "format": {
+      "const": "oddot.connector.v2",
+      "description": "Manifest format identifier."
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 2,
+      "description": "Numeric schema version."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,47}$",
+      "not": {
+        "anyOf": [
+          {
+            "enum": [
+              "oddot",
+              "system",
+              "local",
+              "wechat",
+              "default",
+              "open",
+              "account",
+              "accounts",
+              "builtin",
+              "core"
+            ]
+          },
+          {
+            "pattern": "^(open|local|account|community)-"
+          }
+        ]
+      },
+      "description": "Unique lowercase connector slug."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+([-.][0-9A-Za-z.]+)?$",
+      "description": "Semantic version string."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Display name in Chinese."
+    },
+    "name_en": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Display name in English."
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 90,
+      "description": "Short scope description in Chinese."
+    },
+    "scope_en": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 90,
+      "description": "Short scope description in English."
+    },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "url": {
+          "$ref": "#/$defs/httpsUrl"
+        },
+        "github": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"
+        }
+      }
+    },
+    "homepage": {
+      "$ref": "#/$defs/httpsUrl"
+    },
+    "repository": {
+      "$ref": "#/$defs/httpsUrl"
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "office",
+        "mapsTravel",
+        "commerceLife",
+        "socialMedia",
+        "financeBills",
+        "smartHealth"
+      ]
+    },
+    "declared_tier": {
+      "type": "string",
+      "enum": [
+        "official",
+        "localOffline",
+        "community"
+      ]
+    },
+    "keywords": {
+      "type": "array",
+      "maxItems": 24,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "icons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "dark": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "accent_hex": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "app_bundle_ids": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "guides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "human_zh": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "human_en": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "agent_zh": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "agent_en": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "skill": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "quick_html_zh": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "quick_html_en": {
+          "$ref": "#/$defs/relativePath"
+        }
+      }
+    },
+    "estimated_clicks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Estimated number of user clicks required to connect."
+    },
+    "quick_steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/quickStep"
+      }
+    },
+    "hot_update": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": ["catalog", "custom"]
+        },
+        "min_app_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+(?:\\.\\d+)?([-.][0-9A-Za-z.]+)?$"
+        }
+      }
+    },
+    "upgrades_from": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,47}$"
+        },
+        {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,47}$"
+          }
+        }
+      ],
+      "description": "Legacy oddot.connector.v1 connector ID (or list of IDs) seamlessly upgraded by this v2 package, e.g. \"local-reading-log\"."
+    },
+    "tools": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/$defs/declaredTool"
+      },
+      "description": "Optional declared tool descriptors for write-gate auditing and UI display."
+    },
+    "runtime": {
+      "oneOf": [
+        { "$ref": "#/$defs/runtimeRemoteMcp" },
+        { "$ref": "#/$defs/runtimeStdioMcp" },
+        { "$ref": "#/$defs/runtimeDeclarative" },
+        { "$ref": "#/$defs/runtimeSyncCommand" }
+      ]
+    },
+    "user_config": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/userConfigField"
+      }
+    },
+    "permissions": {
+      "$ref": "#/$defs/permissions"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "properties": {
+              "type": { "enum": ["stdio_mcp", "sync_command"] }
+            },
+            "required": ["type"]
+          }
+        },
+        "required": ["runtime"]
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "properties": {
+              "process_exec": { "const": true }
+            },
+            "required": ["process_exec"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "properties": {
+              "type": { "const": "remote_mcp" }
+            },
+            "required": ["type"]
+          }
+        },
+        "required": ["runtime"]
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "anyOf": [
+              {
+                "properties": {
+                  "network_domains": { "minItems": 1 }
+                },
+                "required": ["network_domains"]
+              },
+              {
+                "properties": {
+                  "local_network": { "const": true }
+                },
+                "required": ["local_network"]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "properties": {
+              "type": { "const": "declarative" },
+              "kind": { "const": "http_json" }
+            },
+            "required": ["type", "kind"]
+          }
+        },
+        "required": ["runtime"]
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "anyOf": [
+              {
+                "properties": {
+                  "network_domains": { "minItems": 1 }
+                },
+                "required": ["network_domains"]
+              },
+              {
+                "properties": {
+                  "local_network": { "const": true }
+                },
+                "required": ["local_network"]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "properties": {
+              "type": { "const": "declarative" },
+              "kind": { "const": "rss_atom" },
+              "url": { "type": "string", "pattern": "^https?://" }
+            },
+            "required": ["type", "kind", "url"]
+          }
+        },
+        "required": ["runtime"]
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "anyOf": [
+              {
+                "properties": {
+                  "network_domains": { "minItems": 1 }
+                },
+                "required": ["network_domains"]
+              },
+              {
+                "properties": {
+                  "local_network": { "const": true }
+                },
+                "required": ["local_network"]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "properties": {
+              "type": { "const": "declarative" },
+              "kind": { "const": "clipboard" }
+            },
+            "required": ["type", "kind"]
+          }
+        },
+        "required": ["runtime"]
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "properties": {
+              "clipboard": { "const": true }
+            },
+            "required": ["clipboard"]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "httpsUrl": {
+      "type": "string",
+      "pattern": "^https://[^\\s\\x00-\\x1f]+$",
+      "maxLength": 512
+    },
+    "endpointUrl": {
+      "type": "string",
+      "pattern": "^(https?://[^\\s\\x00-\\x1f]+|\\$\\{config\\.[A-Za-z][A-Za-z0-9_-]*\\}[^\\s\\x00-\\x1f]*)$",
+      "maxLength": 512
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\x00\\\\]+$"
+    },
+    "stringMap": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4096
+      }
+    },
+    "quickStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title_zh", "title_en", "detail_zh", "detail_en"],
+      "properties": {
+        "title_zh": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "title_en": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "detail_zh": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "detail_en": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "action_url": { "$ref": "#/$defs/httpsUrl" },
+        "action_label_zh": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "action_label_en": { "type": "string", "minLength": 1, "maxLength": 48 }
+      }
+    },
+    "redactionRule": {
+      "type": "string",
+      "enum": [
+        "phone",
+        "pickup_code",
+        "plate",
+        "ticket",
+        "gps",
+        "secrets"
+      ]
+    },
+    "declaredTool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "access": {
+          "type": "string",
+          "enum": ["read", "write"]
+        },
+        "requires_confirmation": {
+          "type": "boolean"
+        },
+        "input_schema": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "access": { "const": "write" } },
+            "required": ["access"]
+          },
+          "then": {
+            "properties": { "requires_confirmation": { "const": true } },
+            "required": ["requires_confirmation"]
+          }
+        }
+      ]
+    },
+    "mcpAuth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["none", "bearer", "header", "query", "oauth2"]
+        },
+        "secret_field": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+        },
+        "header_name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$",
+          "maxLength": 64
+        },
+        "query_param": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "maxLength": 64
+        },
+        "oauth": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["authorization_url", "token_url", "scopes"],
+          "properties": {
+            "authorization_url": { "$ref": "#/$defs/httpsUrl" },
+            "token_url": { "$ref": "#/$defs/httpsUrl" },
+            "scopes": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1, "maxLength": 160 }
+            },
+            "pkce": { "type": "boolean" }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "header" } } },
+          "then": { "required": ["header_name"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "query" } } },
+          "then": { "required": ["query_param"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "oauth2" } } },
+          "then": { "required": ["oauth"] }
+        }
+      ]
+    },
+    "runtimeRemoteMcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "url", "transport", "auth"],
+      "properties": {
+        "type": { "const": "remote_mcp" },
+        "url": { "$ref": "#/$defs/endpointUrl" },
+        "transport": {
+          "type": "string",
+          "enum": ["streamable-http", "sse"]
+        },
+        "auth": { "$ref": "#/$defs/mcpAuth" },
+        "disable_sampling": { "type": "boolean" },
+        "allow_dynamic_local_endpoint": { "type": "boolean" },
+        "cache_ttl_s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "default_args": {
+          "type": "object"
+        }
+      }
+    },
+    "runtimeStdioMcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "command"],
+      "properties": {
+        "type": { "const": "stdio_mcp" },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "args": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "type": "string", "maxLength": 1024 }
+        },
+        "cwd": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "env": { "$ref": "#/$defs/stringMap" },
+        "runtime_hint": {
+          "type": "string",
+          "enum": ["python", "node", "npx", "uvx", "binary"]
+        },
+        "cache_ttl_s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        }
+      }
+    },
+    "runtimeDeclarative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "kind", "mapping"],
+      "properties": {
+        "type": { "const": "declarative" },
+        "kind": {
+          "type": "string",
+          "enum": ["http_json", "rss_atom", "local_file", "clipboard"]
+        },
+        "url": { "$ref": "#/$defs/endpointUrl" },
+        "allow_dynamic_local_endpoint": { "type": "boolean" },
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST"]
+        },
+        "headers": { "$ref": "#/$defs/stringMap" },
+        "query": { "$ref": "#/$defs/stringMap" },
+        "items_path": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "file_extensions": {
+          "type": "array",
+          "maxItems": 24,
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[a-zA-Z0-9]{1,12}$"
+          }
+        },
+        "mapping": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "title", "body"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "body": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "time": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "mine": { "type": "string", "minLength": 1, "maxLength": 200 }
+          }
+        },
+        "redaction": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/redactionRule" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "http_json" } } },
+          "then": { "required": ["url"] }
+        }
+      ]
+    },
+    "runtimeSyncCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "command"],
+      "properties": {
+        "type": { "const": "sync_command" },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "args": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "type": "string", "maxLength": 1024 }
+        },
+        "runtime_hint": {
+          "type": "string",
+          "enum": ["python", "node", "shell", "binary"]
+        },
+        "timeout_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "redaction": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/redactionRule" }
+        }
+      }
+    },
+    "userConfigField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "type", "label_zh", "label_en"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "text",
+            "secret",
+            "url",
+            "directory",
+            "file",
+            "select",
+            "toggle",
+            "clipboard",
+            "local_port_probe"
+          ]
+        },
+        "label_zh": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "label_en": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "placeholder_zh": { "type": "string", "maxLength": 160 },
+        "placeholder_en": { "type": "string", "maxLength": 160 },
+        "help_zh": { "type": "string", "maxLength": 320 },
+        "help_en": { "type": "string", "maxLength": 320 },
+        "required": { "type": "boolean" },
+        "default_value": {
+          "type": ["string", "boolean", "number"]
+        },
+        "options": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 120 },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["value", "label_zh", "label_en"],
+                "properties": {
+                  "value": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "label_zh": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "label_en": { "type": "string", "minLength": 1, "maxLength": 80 }
+                }
+              }
+            ]
+          }
+        },
+        "probe_ports": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "integer", "minimum": 1, "maximum": 65535 }
+        },
+        "probe_path": {
+          "type": "string",
+          "pattern": "^/[^\\s\\x00-\\x1f]*$",
+          "maxLength": 120
+        },
+        "portal_url": { "$ref": "#/$defs/httpsUrl" },
+        "portal_label_zh": { "type": "string", "maxLength": 80 },
+        "portal_label_en": { "type": "string", "maxLength": 80 },
+        "smart_paste": {
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "pattern": { "type": "string", "maxLength": 200 },
+                "strip_prefix": { "type": "string", "maxLength": 64 }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network_domains",
+        "local_network",
+        "filesystem",
+        "clipboard",
+        "macos_tcc",
+        "process_exec",
+        "write_tools",
+        "redaction"
+      ],
+      "properties": {
+        "network_domains": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$",
+            "not": {
+              "anyOf": [
+                { "pattern": "^(\\*\\.)?(0x[0-9a-f]+|[0-9]+)(\\.(0x[0-9a-f]+|[0-9]+))+$" },
+                { "pattern": "\\.(local|internal|localhost)$" },
+                {
+                  "enum": [
+                    "metadata.google.internal",
+                    "metadata.goog",
+                    "metadata.azure.com",
+                    "metadata.azure.internal",
+                    "metadata.tencentyun.com",
+                    "metadata.aliyun.com",
+                    "instance-data.ec2.internal"
+                  ]
+                }
+              ]
+            },
+            "maxLength": 253
+          }
+        },
+        "local_network": { "type": "boolean" },
+        "filesystem": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "user_selected",
+              "downloads",
+              "documents",
+              "desktop"
+            ]
+          }
+        },
+        "clipboard": { "type": "boolean" },
+        "macos_tcc": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+        },
+        "process_exec": { "type": "boolean" },
+        "write_tools": { "type": "boolean" },
+        "redaction": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/redactionRule" }
+        }
+      }
+    }
+  }
+}

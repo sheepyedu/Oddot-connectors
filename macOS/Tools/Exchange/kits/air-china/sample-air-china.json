@@ -1,0 +1,25 @@
+{
+  "tickets": [
+    {
+      "ticket_no": "999-2026113344",
+      "status": "ticketed",
+      "flight_no": "CA1501",
+      "origin": "北京首都T3",
+      "destination": "上海虹桥T2",
+      "flight_date": "2026-12-30",
+      "depart_time": "2026-12-30 08:30",
+      "total_amount": 1180.0
+    },
+    {
+      "ticket_no": "999-2026227788",
+      "original_ticket_no": "999-2026113344",
+      "status": "reissued",
+      "flight_no": "CA1505",
+      "origin": "北京首都T3",
+      "destination": "上海虹桥T2",
+      "flight_date": "2026-12-31",
+      "depart_time": "2026-12-31 10:30",
+      "total_amount": 1260.0
+    }
+  ]
+}

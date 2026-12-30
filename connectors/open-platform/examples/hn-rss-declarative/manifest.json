@@ -1,0 +1,86 @@
+{
+  "format": "oddot.connector.v2",
+  "schema_version": 2,
+  "id": "hn-rss-declarative",
+  "version": "1.0.0",
+  "name": "Hacker News RSS 订阅（声明式）",
+  "name_en": "Hacker News RSS (Declarative)",
+  "scope": "声明式订阅 RSS/Atom 或导入本地 XML，自动脱敏手机号、取件码与 GPS 坐标",
+  "scope_en": "Declarative RSS/Atom & local XML feed reader with built-in PII redaction",
+  "author": {
+    "name": "Oddot Community Examples",
+    "url": "https://github.com/sheepyedu/Oddot-connectors",
+    "github": "sheepyedu"
+  },
+  "homepage": "https://hnrss.org/",
+  "repository": "https://github.com/sheepyedu/Oddot-connectors",
+  "license": "MIT",
+  "category": "socialMedia",
+  "declared_tier": "community",
+  "keywords": ["rss", "atom", "hacker-news", "declarative", "xml"],
+  "estimated_clicks": 1,
+  "quick_steps": [
+    {
+      "title_zh": "一键订阅或导入本地文件",
+      "title_en": "Subscribe or Import Local Feed",
+      "detail_zh": "默认订阅 Hacker News 热门内容，也支持离线选择本地 `.xml` 订阅文件。",
+      "detail_en": "Follows Hacker News frontpage stories by default, or select any local `.xml` feed file.",
+      "action_url": "https://hnrss.org/",
+      "action_label_zh": "查看订阅选项",
+      "action_label_en": "Explore Feed Options"
+    }
+  ],
+  "hot_update": {
+    "channel": "catalog",
+    "min_app_version": "0.11.0"
+  },
+  "icons": {
+    "light": "assets/icon-light.svg",
+    "dark": "assets/icon-dark.svg",
+    "symbol": "dot.radiowaves.up.forward",
+    "accent_hex": "#D95D24"
+  },
+  "guides": {
+    "human_zh": "README.md",
+    "human_en": "README-en.md",
+    "agent_zh": "AGENT.md",
+    "agent_en": "AGENT.md",
+    "skill": "SKILL.md",
+    "quick_html_zh": "guide.html",
+    "quick_html_en": "guide-en.html"
+  },
+  "runtime": {
+    "type": "declarative",
+    "kind": "rss_atom",
+    "url": "https://hnrss.org/frontpage",
+    "file_extensions": [".xml", ".rss", ".atom"],
+    "mapping": {
+      "id": "guid",
+      "title": "title",
+      "body": "description",
+      "time": "pubDate"
+    },
+    "redaction": ["phone", "pickup_code", "gps", "secrets"]
+  },
+  "user_config": [
+    {
+      "key": "local_feed_file",
+      "type": "file",
+      "label_zh": "本地 RSS/Atom XML 文件（可选）",
+      "label_en": "Local RSS/Atom XML File (Optional)",
+      "placeholder_zh": "留空拉取线上 hnrss.org，或选择本地 .xml 文件",
+      "placeholder_en": "Leave blank for live hnrss.org, or pick a local .xml file",
+      "required": false
+    }
+  ],
+  "permissions": {
+    "network_domains": ["hnrss.org"],
+    "local_network": false,
+    "filesystem": ["user_selected"],
+    "clipboard": false,
+    "macos_tcc": [],
+    "process_exec": false,
+    "write_tools": false,
+    "redaction": ["phone", "pickup_code", "gps", "secrets"]
+  }
+}

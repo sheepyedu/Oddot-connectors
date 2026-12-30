@@ -1,0 +1,15 @@
+{
+  "protocol": "oddot.media.v1",
+  "operation": "transcribe",
+  "engine": "Speech",
+  "version": "1.0.0",
+  "types": [
+    "audio/wav",
+    "audio/ogg",
+    "audio/mp4",
+    "audio/mpeg",
+    "video/mp4"
+  ],
+  "max_bytes": 16777216,
+  "local_only": true
+}

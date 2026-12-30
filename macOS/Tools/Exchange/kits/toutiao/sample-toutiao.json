@@ -1,0 +1,37 @@
+{
+  "source": "oddot-toutiao-kit-sample",
+  "fetched_at": "2026-12-28T09:00:00+08:00",
+  "personal": [
+    {
+      "article_id": "7451234567890123456",
+      "title": "城市慢行绿道规划观察：为什么社区口袋公园越来越受欢迎",
+      "author": "城建观察周刊",
+      "url": "https://www.toutiao.com/article/7451234567890123456/",
+      "tags": ["城市规划", "步行友好"],
+      "my_note": "文中提到的 15 分钟社区生活圈案例很适合整理到下月调研笔记。",
+      "collected_at": "2026-12-27T21:10:00+08:00"
+    },
+    {
+      "article_id": "7451987654321098765",
+      "title": "冬季新能源汽车续航实测对比与低温充电建议",
+      "author": "出行评测室",
+      "url": "https://www.toutiao.com/article/7451987654321098765/",
+      "tags": ["新能源", "冬季出行"],
+      "my_note": "出发前先开启电池预热，高速服务区尽量保留 20% 以上余电。",
+      "collected_at": "2026-12-28T08:15:00+08:00"
+    }
+  ],
+  "hot_board": [
+    {
+      "article_id": "7452000111222333444",
+      "title": "全国多地发布元旦假期铁路增开列车时刻表",
+      "url": "https://www.toutiao.com/trending/7452000111222333444/",
+      "category": "hot",
+      "is_hot_board": true,
+      "rank": 1,
+      "hot_value": "3820万",
+      "summary": "公共热榜示例条目，仅用于演示与个人阅读记录严格隔离。",
+      "fetched_at": "2026-12-28T09:00:00+08:00"
+    }
+  ]
+}

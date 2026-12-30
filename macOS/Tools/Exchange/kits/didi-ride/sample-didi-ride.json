@@ -1,0 +1,19 @@
+{
+  "connector": "didi-ride",
+  "mode": "official_remote_mcp",
+  "portal": "https://mcp.didichuxing.com/claw",
+  "endpoint": "https://mcp.didichuxing.com/mcp-servers",
+  "confirmation_policy": "Ride booking and cancellation are financial mutating actions and always require explicit user confirmation.",
+  "sample_tools": [
+    {
+      "name": "estimate_ride_price",
+      "risk": "read",
+      "description": "查询起终点各车型预估价与预计到达时间"
+    },
+    {
+      "name": "create_ride_order",
+      "risk": "write",
+      "description": "发起实时叫车订单（执行前强制确认）"
+    }
+  ]
+}

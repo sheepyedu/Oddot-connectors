@@ -1,0 +1,109 @@
+{
+  "format": "oddot.connector.v2",
+  "schema_version": 2,
+  "id": "sqlite-mcp-stdio",
+  "version": "1.0.0",
+  "name": "本地 SQLite MCP 工具",
+  "name_en": "Local SQLite MCP (Stdio)",
+  "scope": "零外网依赖，通过本机 Stdio MCP 查询本地 SQLite 笔记与记录",
+  "scope_en": "Offline local Stdio MCP server for querying SQLite notes and records",
+  "author": {
+    "name": "Oddot Community Examples",
+    "url": "https://github.com/sheepyedu/Oddot-connectors",
+    "github": "sheepyedu"
+  },
+  "repository": "https://github.com/sheepyedu/Oddot-connectors",
+  "license": "MIT",
+  "category": "office",
+  "declared_tier": "localOffline",
+  "keywords": ["sqlite", "stdio", "mcp", "offline", "local"],
+  "estimated_clicks": 2,
+  "quick_steps": [
+    {
+      "title_zh": "选择本地数据库文件（可选）",
+      "title_en": "Choose a Local Database File (Optional)",
+      "detail_zh": "留空即可直接体验内置离线演示库，或选择你自己的 `.sqlite3` 笔记文件。",
+      "detail_en": "Leave blank to try the built-in offline demo database, or choose your own `.sqlite3` notes file."
+    },
+    {
+      "title_zh": "一键连接并安心使用",
+      "title_en": "Connect & Use Safely",
+      "detail_zh": "只读查询自动启用，任何删除笔记或记账写入操作都会先弹窗经你确认。",
+      "detail_en": "Read-only queries work immediately; any delete or payment action asks for your confirmation first."
+    }
+  ],
+  "hot_update": {
+    "channel": "catalog",
+    "min_app_version": "0.11.0"
+  },
+  "icons": {
+    "light": "assets/icon-light.svg",
+    "dark": "assets/icon-dark.svg",
+    "symbol": "cylinder.split.1x2",
+    "accent_hex": "#1F4E79"
+  },
+  "guides": {
+    "human_zh": "README.md",
+    "human_en": "README-en.md",
+    "agent_zh": "AGENT.md",
+    "agent_en": "AGENT.md",
+    "skill": "SKILL.md",
+    "quick_html_zh": "guide.html",
+    "quick_html_en": "guide-en.html"
+  },
+  "tools": [
+    {
+      "name": "list_tables",
+      "description": "List all available tables in the local SQLite workspace database.",
+      "access": "read"
+    },
+    {
+      "name": "query_notes",
+      "description": "Search read-only notes matching an optional keyword.",
+      "access": "read"
+    },
+    {
+      "name": "delete_note",
+      "description": "Delete a note record from the SQLite database by note_id.",
+      "access": "write",
+      "requires_confirmation": true
+    },
+    {
+      "name": "record_payment",
+      "description": "Submit and record a payment order entry in the ledger table.",
+      "access": "write",
+      "requires_confirmation": true
+    }
+  ],
+  "runtime": {
+    "type": "stdio_mcp",
+    "command": "python3",
+    "args": ["adapter/server.py"],
+    "runtime_hint": "python",
+    "env": {
+      "SQLITE_DB_PATH": "${config.db_path}"
+    },
+    "cache_ttl_s": 120
+  },
+  "user_config": [
+    {
+      "key": "db_path",
+      "type": "file",
+      "label_zh": "SQLite 数据库文件（可选）",
+      "label_en": "SQLite Database File (Optional)",
+      "placeholder_zh": "留空使用内置演示库，或选择 .sqlite3 文件",
+      "placeholder_en": "Leave blank for demo DB, or select a .sqlite3 file",
+      "required": false
+    }
+  ],
+  "permissions": {
+    "network_domains": [],
+    "local_network": false,
+    "filesystem": ["user_selected"],
+    "clipboard": false,
+    "macos_tcc": [],
+    "process_exec": true,
+    "write_tools": true,
+    "redaction": ["secrets"]
+  }
+}

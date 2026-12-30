@@ -1,0 +1,18 @@
+{
+  "files": [
+    {
+      "id": "wps_doc_001",
+      "name": "2027 年度技术规划草案.docx",
+      "url": "https://365.kdocs.cn/l/demo_plan_001",
+      "summary": "涵盖端侧索引性能、连接器生态与权限隔离三部分。",
+      "mtime": "2026-12-28T14:00:00+08:00"
+    },
+    {
+      "id": "wps_doc_002",
+      "name": "团队周会纪要汇总表.xlsx",
+      "url": "https://365.kdocs.cn/l/demo_notes_002",
+      "summary": "记录每周行动项、负责人与预计完成日期。",
+      "mtime": "2026-12-27T18:20:00+08:00"
+    }
+  ]
+}

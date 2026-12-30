@@ -1,0 +1,18 @@
+{
+  "connector": "qichacha",
+  "mode": "official_remote_mcp_readonly",
+  "portal": "https://agent.qcc.com",
+  "endpoint": "https://agent.qcc.com/mcp",
+  "sample_tools": [
+    {
+      "name": "search_company",
+      "risk": "read",
+      "description": "查询企业工商注册信息与经营状态"
+    },
+    {
+      "name": "query_legal_risk",
+      "risk": "read",
+      "description": "查询公开司法风险与经营异常记录"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>奇异点示例技术周刊</title>
+    <link>https://example.org/weekly</link>
+    <description>本地优先软件、隐私安全与效率工具周报示例</description>
+    <item>
+      <guid>weekly-2026-52</guid>
+      <title>第 52 期：构建透明可控的个人数据连接器</title>
+      <link>https://example.org/weekly/52</link>
+      <pubDate>Mon, 28 Dec 2026 09:00:00 +0800</pubDate>
+      <author>编辑部</author>
+      <description>本期介绍如何结合标准 RSS 2.0、Atom 1.0 与私有 RSSHub 搭建无算法干扰的每日简报。</description>
+    </item>
+    <item>
+      <guid>weekly-2026-51</guid>
+      <title>第 51 期：纯本地离线解析常见开放格式指南</title>
+      <link>https://example.org/weekly/51</link>
+      <pubDate>Mon, 21 Dec 2026 09:00:00 +0800</pubDate>
+      <author>编辑部</author>
+      <description>盘点 OFD、OPML、CSV 与 JSONL 在个人归档中的实用价值。</description>
+    </item>
+  </channel>
+</rss>

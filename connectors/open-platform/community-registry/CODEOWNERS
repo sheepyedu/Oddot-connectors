@@ -1,0 +1,8 @@
+# Default owners for registry infrastructure, CI/CD, and security tooling
+/.github/                   @oddot-maintainers
+/scripts/                   @oddot-maintainers
+/CODEOWNERS                 @oddot-maintainers
+/CONTRIBUTING.md            @oddot-maintainers
+
+# Community connectors require registry reviewer approval before catalog publication
+/connectors/                @oddot-connector-reviewers

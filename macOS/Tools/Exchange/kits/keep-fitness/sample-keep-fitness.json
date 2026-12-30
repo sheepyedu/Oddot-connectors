@@ -1,0 +1,24 @@
+{
+  "source": "oddot-keep-fitness-kit-sample",
+  "exported_at": "2026-12-28T11:00:00+08:00",
+  "workouts": [
+    {
+      "local_date": "2026-12-27",
+      "start_time": "2026-12-27T07:30:00+08:00",
+      "workout_type": "跑步",
+      "duration_sec": 360,
+      "calories": 68,
+      "note": "配速稳定，与同日 GPX 自动按 (本地日期, 时长, 类型) 合并去重。"
+    },
+    {
+      "local_date": "2026-12-28",
+      "start_time": "2026-12-28T19:00:00+08:00",
+      "workout_type": "力量训练",
+      "duration_sec": 2400,
+      "calories": 215,
+      "avg_hr": 118,
+      "title": "下肢核心稳定性训练",
+      "note": "室内无 GPS 训练，未提供距离字段，奇异点保持「未记录」绝不虚构。"
+    }
+  ]
+}

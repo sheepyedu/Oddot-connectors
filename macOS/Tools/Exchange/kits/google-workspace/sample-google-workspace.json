@@ -1,0 +1,26 @@
+{
+  "connector": "google-workspace",
+  "mode": "official_oauth_rest_readonly",
+  "portal": "https://console.cloud.google.com/auth/clients",
+  "services": {
+    "drive": "https://www.googleapis.com/drive/v3/files",
+    "calendar": "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+    "gmail": "https://gmail.googleapis.com/gmail/v1/users/me/messages"
+  },
+  "sample_drive_files": [
+    {
+      "id": "drv_sample_001",
+      "name": "Q4 产品路线图评审.gdoc",
+      "modifiedTime": "2026-12-28T09:30:00Z",
+      "mimeType": "application/vnd.google-apps.document",
+      "webViewLink": "https://docs.google.com/document/d/drv_sample_001/edit"
+    },
+    {
+      "id": "drv_sample_002",
+      "name": "年度预算核对表.gsheet",
+      "modifiedTime": "2026-12-27T14:15:00Z",
+      "mimeType": "application/vnd.google-apps.spreadsheet",
+      "webViewLink": "https://docs.google.com/spreadsheets/d/drv_sample_002/edit"
+    }
+  ]
+}

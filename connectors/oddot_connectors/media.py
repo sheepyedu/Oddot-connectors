@@ -96,7 +96,9 @@ def process(request, *, assets=None, enabled=None):
                 text = visible(json.loads(data.decode("utf-8")))
             else:
                 text = extract(data, kind, suffix, capabilities=allowed)
-        lines = text.splitlines() if op == "frames" else [text]
+        # OCR is multiline. Split only at the timestamp printed by the
+        # native frame reader and retain the body of each frame as a unit.
+        lines = re.split(r"\n(?=\[\d+(?:\.\d+)?s\] )", text) if op == "frames" else [text]
         for line in lines[:32]:
             if not line.strip():
                 continue

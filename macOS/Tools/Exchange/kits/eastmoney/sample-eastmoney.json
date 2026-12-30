@@ -1,0 +1,20 @@
+{
+  "connector": "eastmoney",
+  "mode": "official_remote_mcp_readonly",
+  "portal": "https://ai.eastmoney.com/skills",
+  "endpoint": "https://mxapi.eastmoney.com/mxds/mcp",
+  "auth_header": "em_api_key",
+  "disclaimer": "Read-only financial research reference; not investment advice.",
+  "sample_tools": [
+    {
+      "name": "query_stock_quote",
+      "risk": "read",
+      "description": "查询股票、基金与债券实时行情与指标"
+    },
+    {
+      "name": "search_research_reports",
+      "risk": "read",
+      "description": "检索公开研报与上市公司公告摘要"
+    }
+  ]
+}

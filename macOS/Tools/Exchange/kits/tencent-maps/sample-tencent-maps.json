@@ -1,0 +1,37 @@
+{
+  "connector": "tencent-maps",
+  "mode": "official_remote_mcp_and_webservice_api",
+  "mcp_endpoint": "https://mcp.map.qq.com/mcp",
+  "webservice_endpoints": [
+    "https://apis.map.qq.com/ws/place/v1/search",
+    "https://apis.map.qq.com/ws/geocoder/v1/"
+  ],
+  "error_mapping": {
+    "auth_failure_status": [110, 111, 120],
+    "quota_exceeded_status": [121],
+    "valid_no_match_status": [347, "status=0 with data=[]"]
+  },
+  "privacy_policy": "Read-only lookup; never infer home address or personal trips.",
+  "sample_place_response": {
+    "status": 0,
+    "message": "query ok",
+    "count": 1,
+    "data": [
+      {
+        "id": "tencent_poi_001",
+        "title": "腾讯滨海大厦",
+        "address": "广东省深圳市南山区海天二路33号",
+        "category": "房产小区:商务楼宇",
+        "ad_info": {
+          "province": "广东省",
+          "city": "深圳市",
+          "district": "南山区"
+        },
+        "location": {
+          "lat": 22.522807,
+          "lng": 113.934528
+        }
+      }
+    ]
+  }
+}

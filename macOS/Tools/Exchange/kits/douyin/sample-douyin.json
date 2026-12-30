@@ -1,0 +1,41 @@
+{
+  "source": "douyin-open-cli",
+  "exported_at": "2026-12-28T10:00:00Z",
+  "works": [
+    {
+      "aweme_id": "7450012345678901234",
+      "title": "本地知识库工作流拆解：如何让 AI 助手真正理解你的收藏",
+      "author": "奇异点效率实验室",
+      "url": "https://www.douyin.com/video/7450012345678901234",
+      "create_time": "2026-12-26T09:30:00Z",
+      "duration": 185,
+      "tags": ["知识管理", "AI工作流", "效率工具"],
+      "transcript": "今天分享一套本地优先的知识管理思路。第一步是把分散在各平台的高价值收藏整理到统一目录，第二步是通过只读索引让助手快速召回关键片段。"
+    },
+    {
+      "aweme_id": "7450012345678905678",
+      "title": "手冲咖啡研磨度与萃取时间对照笔记",
+      "author": "日常手冲志",
+      "url": "https://www.douyin.com/video/7450012345678905678",
+      "create_time": "2026-12-27T14:15:00Z",
+      "duration": 92,
+      "tags": ["手冲咖啡", "生活记录"],
+      "transcript": {
+        "ok": false,
+        "error_code": "transcript_unavailable",
+        "error": "audio track has no speech captions"
+      }
+    }
+  ],
+  "favorites": [
+    {
+      "aweme_id": "7450098765432109876",
+      "title": "10 分钟看懂 macOS 钥匙串与最小权限原则",
+      "author": "安全工程手记",
+      "url": "https://www.douyin.com/video/7450098765432109876",
+      "collected_at": "2026-12-28T08:00:00Z",
+      "tags": ["macOS", "隐私安全"],
+      "transcript": "凭证永远不要明文写进配置文件，使用系统钥匙串并限制只读权限，是最容易落地的安全习惯。"
+    }
+  ]
+}

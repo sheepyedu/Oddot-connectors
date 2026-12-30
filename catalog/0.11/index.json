@@ -1,0 +1,674 @@
+[
+  {
+    "id": "air-china",
+    "name": "中国国航电子行程单",
+    "scope": "离线解析国航出票通知与电子行程单（含 OFD/XML）并关联改签新旧票号",
+    "sha256": "65783575d87b26a68b5ff8b88d0b825811d2963256964d04abb3d1776f2a3cb2",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "amap-maps",
+    "name": "高德地图",
+    "scope": "路线规划、周边检索、地理编码与导航唤端",
+    "sha256": "fdd2f16c47dc861f1f44e8b946071e9fce8f0cfea0ed3812d84d399988353292",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "aqara-home",
+    "name": "绿米 Aqara",
+    "scope": "家庭智能设备状态、场景执行、自动化与能耗查询",
+    "sha256": "944bcc7aa868542329c806138785da03ee5b81de587979e78c25ec923a0c9c51",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "baidu-maps",
+    "name": "百度地图",
+    "scope": "实时路线规划、周边 POI 检索、地理编码与位置出行查询",
+    "sha256": "18a3856d69abfcd4a9faba56439060c8852d92ee4f6248c82946dc3619272558",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "baidu-netdisk",
+    "name": "百度网盘（官方只读 MCP）",
+    "scope": "官方只读 MCP 与指定目录 OpenAPI 检索，默认屏蔽一切上传分享删除",
+    "sha256": "f408e3a8fa73ecd137090560f94f913341ad02651c64b19ebdbec4c3256c722a",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "bilibili-community",
+    "name": "B 站观看清单（分享与创作者版）",
+    "scope": "导入 B 站分享链接（含分P/时间戳）与获批 bilibili/toy 创作者导出",
+    "sha256": "e559e09e7841462de6a6115b3bb9b4027cc857adb649e16b880a1192714fd7b8",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "bilibili-shelf",
+    "name": "B 站收藏快照",
+    "scope": "本地离线导入 BiliShelf 导出的 B 站视频收藏清单与分区标签",
+    "sha256": "477869ebaeb797d727ef880c9b919f397dc42f5d879e5c32a7b4193a0330195c",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "cainiao",
+    "name": "菜鸟裹裹 / 菜鸟驿站",
+    "scope": "离线解析菜鸟到件通知、驿站地址与取件时限，默认脱敏并自动清除已取件码",
+    "sha256": "bc8ad083442e2bea72d71b46cd99c6dd1826402089d2085ef8c5c4af2fa6fbe6",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "caiyun-weather",
+    "name": "彩云天气",
+    "scope": "实时气象、空气质量、降水预报与灾害预警",
+    "sha256": "9602fefe1465847dd3dfcba93b2c8edc40290aeadecded835d234311d3674b49",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "china-southern",
+    "name": "南方航空电子行程单",
+    "scope": "离线解析南航出票与 784 行程单（含 OFD/XML），标记代理与国际客票",
+    "sha256": "54af171c7a0891e5da6403fe69edfafad2264528ffd664c19915185ce4ddb87c",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "cn-bills",
+    "name": "账单与订阅体检",
+    "scope": "微信与支付宝本地账单离线解析、订阅与涨价识别",
+    "sha256": "b1a0d36eae347b4ba2a56a2c3ff36994b356b92b2efe8ba38b32280fd1a797ae",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "cn-invoices",
+    "name": "数电与 OFD 发票归档",
+    "scope": "本地离线解析数电 PDF/XML 与 OFD 发票、20 位票号防重与报销汇总",
+    "sha256": "7640b939ca5c77b38a937050c05be9bafc4351f216ff632ed765cc043213263c",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "ctrip-trips",
+    "name": "携程我的行程与确认单",
+    "scope": "离线导入携程机票、酒店与火车确认单并按订单合并退改状态",
+    "sha256": "ea099ac46c893ecc2702b69bbe9f4e21389fb9278a29e7ca62e9e7ea23bb7e8c",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "ctrip-wendao",
+    "name": "携程问道",
+    "scope": "个人授权码纯只读查询机票、酒店、景点与行程攻略",
+    "sha256": "562ac78db7f76574073b966b7ba55d3daf005869a1bd5b8bca23281e525d42f0",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "cubox",
+    "name": "Cubox",
+    "scope": "网页收藏、高亮标注导入与 Pro 开放 API 稍后读保存",
+    "sha256": "9d41af652ca687291a277fd0225f6d65e88f03bae5cdd1599f7c2522e420e8d5",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "dewu",
+    "name": "得物订单与鉴别",
+    "scope": "离线归档得物订单明细与原版鉴别证书，按货号尺码时间自动关联",
+    "sha256": "752bf211df85b458f8cae65a3aeede4d73146e9170e7f704393141e26cdb2f40",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "dianping",
+    "name": "大众点评探店收藏",
+    "scope": "离线整理个人分享的探店门店、地址、原始链接与品鉴笔记（零爬虫）",
+    "sha256": "8b239463748a8495b9a1ef08da72bfa0ef3415ceae4ad51d035b4a5495b746c9",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "dida-chuxing",
+    "name": "嘀嗒出行行程归档",
+    "scope": "离线归档自选嘀嗒行程与费用，自动强脱敏车牌号与手机号",
+    "sha256": "5ce214ec82844077deb78eeb48ce838f35b0977bc83185ad4fd051b02fa9d2e3",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "didi-ride",
+    "name": "滴滴打车",
+    "scope": "实时叫车、车型预估、订单查询与路线规划",
+    "sha256": "cde733e2a85c52ed222aae4a85251d5d8161125d8f4cdcdf4486bdc298263f31",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "dingtalk",
+    "name": "钉钉",
+    "scope": "组织待办、日程与企业文档索引（支持云端/本地/MCP 三模式）",
+    "sha256": "77a603ed1fdbed798ef5899fb27e157ff5ee22f1f374d1f672e91880ed6c02c4",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "douban-community",
+    "name": "豆瓣书影音（社区版）",
+    "scope": "本地书影音 CSV/JSON 归档与公开 RSS 增量合并（社区版）",
+    "sha256": "f673775cf5ebf80d14f28e1aabc9bd4be594eb0b98e0b71aae88c180fa4f9916",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "douyin",
+    "name": "抖音（开放 CLI 与分享导入）",
+    "scope": "官方 douyin-open-cli 导出作品、字幕转写与分享链接整理",
+    "sha256": "9a8340c0567b1a00e204492deaaab136cd0dd6f6a20d2940a6fb98c781ced31c",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "eastmoney",
+    "name": "东方财富妙想",
+    "scope": "股市基金债券行情、多条件选股、券商研报与公告",
+    "sha256": "2921a745918235f63f3c0b25752cb1b649d50e1bd0f30bd1a37f2afe4df3f3cd",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "eleme",
+    "name": "饿了么与淘宝闪购",
+    "scope": "离线导入外卖与闪购订单，区分来源渠道并自动标记疑似重复订单",
+    "sha256": "59338410fcc2613acffb0914f95edb25db2a8f6abe1efd141635bbb79d5632e9",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "ezbookkeeping",
+    "name": "个人记账中枢",
+    "scope": "连接本机自托管 ezBookkeeping 或本地账本 MCP，汇总收支与预算",
+    "sha256": "0f52ea2e4d1e9f820f51b190734772d534c97c1f745efee4611055f137f0d77b",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "feishu-workspace",
+    "name": "飞书日历文档与任务",
+    "scope": "通过只读 OpenAPI 或本地导出同步日程、任务、文档正文、妙记和视频会议记录",
+    "sha256": "0bb1efaf4b817c904528f3892a97dc1a35b9409cdbba7b4c1447b5aad03ea880",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "finance-local",
+    "name": "本地多源行情",
+    "scope": "连接本机 FinanceMCP、AKShare-One 或 akshare-mcp 只读查询行情",
+    "sha256": "ab356c1fd7a9c98c63a6cc8af688a98b671e71216c5a6699ac061a1e61f34211",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "fliggy",
+    "name": "飞猪 FlyAI",
+    "scope": "机票、酒店与景点只读比价，支持官方 CLI 快照与远程 MCP",
+    "sha256": "46d217e710cecedbb6fbf86597c46dbefd9653508344775a225670f7cd334ee2",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "flight-master",
+    "name": "航班管家 DAST",
+    "scope": "实时航班动态、延误预测、准点率与机场气象只读查询",
+    "sha256": "748bbade48f5fc811d9b7f912246cb664aba9dde10c617f7c5ed23ea244aff4c",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "flomo",
+    "name": "flomo 浮墨笔记",
+    "scope": "本地 HTML/ZIP 免费导出导入或官方远程 MCP 只读检索",
+    "sha256": "5c867599bb7150cca4b2e50b40e2e1fd0da26979c880b5ce688bab895638a17f",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "freshippo",
+    "name": "盒马电子小票",
+    "scope": "离线解析盒马电子小票与称重商品，自动换算元/500g 与元/L 统一单价",
+    "sha256": "9ad54dc866bce872b76dfed606102351340a0e3ecf908114a300905c2b3aac9b",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "futu-cloud",
+    "name": "富途云端",
+    "scope": "实时行情、自选股列表与账户持仓只读查询",
+    "sha256": "f795495adefe6134f4e9e4f5d428035d7737219a0625ab5e742a55550a8471a5",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "google-workspace",
+    "name": "Google Workspace",
+    "scope": "每次绑定一项服务，支持浏览器一键 OAuth 登录读取云端硬盘、主日历或 Gmail 摘要。",
+    "sha256": "dd894b9958cbbe0a0c565cf2063525277b90e0634458ad40732ed77503343ab6",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "health-phr",
+    "name": "健康与体检 PHR",
+    "scope": "本机 Mirobody、Apple Health、Garmin 健康档案与体检报告整理",
+    "sha256": "eb9e77a54d1fb3300fb5655395ad3f6f58e24b4ba0952183cdc40f60c6bf95d6",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "hellobike-hitch",
+    "name": "哈啰顺风车",
+    "scope": "同城与跨城顺风车路线规划、估价与行程匹配",
+    "sha256": "abff6a7c25de2b4f4760dc74b482a66ae249fc203a7d32c11c38e75e1738e571",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "home-assistant",
+    "name": "Home Assistant 全屋智能",
+    "scope": "经本机或局域网 HA 统一查询与控制米家、涂鸦、美的、海尔与 Matter 设备",
+    "sha256": "69f7a8a1ddda24ed17f5cfe16d02cfdbe1779dbcb3d68ca3af083cde60e6b51d",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "huawei-health",
+    "name": "华为运动健康",
+    "scope": "本地隐私导出包解析与官方 HMS 只读步数聚合（非医疗诊断）",
+    "sha256": "6536292543d1f6827647665cebe476c07b8aa5147e08d4bd7ce8f9a25e63240f",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "jd-orders",
+    "name": "京东订单与保修",
+    "scope": "离线导入京东订单、拆单包裹、电子发票号与 SKU 保修入口",
+    "sha256": "4a5f8a8d6b3d30ae6d05dbe6fc64037fdbfef961ca020990a039f768de111592",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "keep-fitness",
+    "name": "Keep 运动（去坐标 GPX 与摘要）",
+    "scope": "离线导入 Keep 运动 GPX 轨迹与摘要，自动剥离全部 GPS 经纬度",
+    "sha256": "8514c286850dd87bae32d79cceedd92a849366d755b9f64c532c749578e71cc5",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "kuaidi100",
+    "name": "快递 100",
+    "scope": "实时物流轨迹查询、时效与运费预估、取件码解析",
+    "sha256": "3a209417ea923fa457bba723942e228b8fb30be32731411b3f4e55a141b64c8b",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "kuaishou",
+    "name": "快手（分享收藏与创作者导出）",
+    "scope": "离线整理快手分享视频、个人标签与获批创作者 OpenAPI 导出",
+    "sha256": "b214201ca8298c1da55cf46dcf4ee78b33c4b83f1fa8d3c241cad4925b0454ac",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "linear",
+    "name": "Linear",
+    "scope": "读取你有权限查看的议题、状态、描述和更新日期。",
+    "sha256": "a284ffe8fb02ff9297eff5b7655627a8a0599fdd0887378c33658811907f30b1",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "luckin-coffee",
+    "name": "瑞幸咖啡",
+    "scope": "到店自提门店查询、实时菜单算价与确认下单",
+    "sha256": "0060860f1845c38a4471c3df6d1c8b0f885a4522a238b5bec969435511707055",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "mcdonalds",
+    "name": "麦当劳",
+    "scope": "附近门店、实时菜单、领券算价与点餐下单",
+    "sha256": "1b89af641d02814e322d03d4bffe326ea59fb8291e7dff708dfb31c87f88069b",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "meituan",
+    "name": "美团外卖与团购",
+    "scope": "离线导入美团外卖小票、团购券与电子发票，自动脱敏隐藏核销码",
+    "sha256": "fad90c1c9c8e61ec8337a59fdc0362bb6fc6d03c9946d8d61d76df29e5fabf8d",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "ms-teams",
+    "name": "Microsoft Teams",
+    "scope": "读取指定聊天或团队频道内的文字和频道回复，支持浏览器一键 OAuth 授权。",
+    "sha256": "bd3c05447ce827876364142f257c28f499f9ad496cb9d692f4c04666e1c7223b",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "neodb",
+    "name": "NeoDB",
+    "scope": "书影音游播客的个人想看、在看、已看记录与短评（官方 REST API）",
+    "sha256": "455ecefeac34d45ebf6a52303bcf52622b93c3bed05e7de1f5bd9206ba23743d",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "netease-music",
+    "name": "网易云音乐（官方 CLI 与歌单导入）",
+    "scope": "官方 ncm-cli 歌单与日推导出，或标准 CSV/JSON/M3U8 歌单只读导入",
+    "sha256": "70024538e42e2cbe84a0d8faaa0b3356bba200617ade67fffa6cfa3767af0b49",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "pinduoduo",
+    "name": "拼多多订单",
+    "scope": "离线导入拼多多拼单订单与退款，精确到分并保留金额冲突核对",
+    "sha256": "c29c1fdabd607c67e04ff1195fd3af78eff34c85c272e3a7f0d5729aad738c90",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "qichacha",
+    "name": "企查查",
+    "scope": "企业工商档案、司法风险、知识产权与董监高查询",
+    "sha256": "e50600c0ee193d5041d86ee8fa75aad4d41ffbfc02c463bfab4b86b432319133",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "qq-music-community",
+    "name": "QQ 音乐歌单（社区版）",
+    "scope": "离线导入社区 qq-music-cli 导出的个人歌单与收藏（只读）",
+    "sha256": "a6c21e7e2286f7d8e4a9496076f85eb7e616c5409b2bdb2d2807ea8414fd367b",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "qq-music",
+    "name": "QQ 音乐",
+    "scope": "官方技能 API Key 听歌统计、个性化推荐与歌单元数据",
+    "sha256": "1df81ff50e97f1d532fed22c01da43fedc30c33555fd9646a6114df728e8f5d8",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "qunar",
+    "name": "去哪儿旅行确认单",
+    "scope": "离线导入去哪儿机票与酒店确认单、退改条件并按订单合并取消状态",
+    "sha256": "02c52c8c4b3d59367e42d39975d9f7b17434203314c8fe30ccd8b1faa0dc38e1",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "qweather",
+    "name": "和风天气",
+    "scope": "专属 Host 实时气象、逐小时与多日预报、预警与生活指数",
+    "sha256": "197bd2c52acd463d9cf90cd663c875f450ae3da1350b27c41ba84b23d9ffed58",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "rail-12306-trips",
+    "name": "12306 我的铁路行程",
+    "scope": "导入 12306 购票/改签/退票通知邮件或连接本机 12306-mcp",
+    "sha256": "605e47c0b76b7fffd047fd05fa514e9c7e815b17b1451f87c53b71532b43ccb1",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "rail-12306",
+    "name": "12306 高铁余票",
+    "scope": "匿名只读查询车次、余票、中转与参考票价",
+    "sha256": "3271065731be7f3303cbb8fc0f97d555b5afa9a7addb3053e0d983662738332a",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "rollinggo-hotel",
+    "name": "RollingGo 酒店",
+    "scope": "全球酒店实时查价、房型政策与筛选标签",
+    "sha256": "cb79a6250a46d57fd67b4910c4b6392dc5ac722e6c50614d12746323bd3f4859",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "rss-feeds",
+    "name": "通用 RSS / Atom 订阅",
+    "scope": "聚合公网 HTTPS 博客、Newsletter 与自建本机或局域网私有 RSSHub",
+    "sha256": "0ee70da34392dcc2c060533e16e9e805a136bbc20fe94637a4682dc919afc191",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "sf-express",
+    "name": "顺丰速运",
+    "scope": "离线导入顺丰运单号与收寄通知，手机号自动脱敏并生成官网查件链接",
+    "sha256": "8d6a0887cf1b163676fc04490d070ca63eaef4ce82debaf031506e39a82c6910",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "slack",
+    "name": "Slack",
+    "scope": "读取你授权的一个频道中的历史文字消息。",
+    "sha256": "dd0ad7a9bf2662cf70a6f533123eef434c2ad262e4e8cfa6254d3300073bf0c3",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "smzdm",
+    "name": "什么值得买 · 海纳比价",
+    "scope": "海纳官方 MCP/REST 比价检索与本地关注好价清单导入",
+    "sha256": "e8613e963dd3040a11903f8403df69118779651a0d2c9f6e14d8520128d85d73",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "social-snapshots",
+    "name": "社交购物与旧笔记快照",
+    "scope": "本地离线导入豆瓣、小红书、京东订单与 Evernote / 有道云笔记导出文件",
+    "sha256": "dfa6ed1fd41148187a7a4704f5e03923495fcabc54d31c59ddc96ee9c638625d",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "state-grid",
+    "name": "国网电费",
+    "scope": "本地离线导入国网电费账单与 SQLite 快照，汇总电量与尖峰平谷",
+    "sha256": "31865f5fc16abf8e3dcb5d63744276a85d463c985d202551e0cc750416bdfd17",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "suning",
+    "name": "苏宁家电与保修单",
+    "scope": "离线归档苏宁家电订单、发票与保修凭证，明确标记缺失保修字段",
+    "sha256": "5d3dd6d5e212c45bdd4098802159ffffcdd28178d192950a97268e8946676301",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "taobao",
+    "name": "淘宝 / 天猫订单",
+    "scope": "离线导入淘宝与天猫订单、子订单及退款记录，兼容 Reflow 导出",
+    "sha256": "c6630ed9fef880f67d0ff78ba9d59c327ab860a50fd27d07e1b6995a64ee1302",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "tencent-maps",
+    "name": "腾讯地图",
+    "scope": "腾讯位置服务官方 MCP、地点检索与正逆地理编码查询",
+    "sha256": "f6ac4d5a69c2b6aedd5b428151f8f68dc982896fb27564c72fa2652024ba8b8a",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "tencent-meeting-mcp",
+    "name": "腾讯会议官方 MCP",
+    "scope": "官方本地/远程 MCP 与会议纪要快照，预约变更强制确认",
+    "sha256": "e18491c697e054202f5a2a5825bbb4473640d13b8f17dba7985520300aa3a8fb",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "tianyancha",
+    "name": "天眼查",
+    "scope": "企业关系图谱、股权穿透、实控人与合规尽调",
+    "sha256": "2805375304ea944e5434da33859eb8e18a1c3648e9e8bccda99126d749f1582b",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "tongcheng",
+    "name": "同程旅行与商旅",
+    "scope": "个人行程确认单离线导入，或连接企业同程商旅只读 MCP 通道",
+    "sha256": "0c0c204abdd47155dda8f470b67fa0c686854b26f64a1e18dcc0bc5d9fa161d6",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "toutiao",
+    "name": "今日头条（收藏备注与热榜桥）",
+    "scope": "个人分享文章与阅读备注导入，或可选本机只读公共热榜 MCP 桥接",
+    "sha256": "024015cb6504c348a20707fe7a9998fc6741df79ece16bfdd9adf7653d691f0e",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "umetrip",
+    "name": "航旅纵横日历行程",
+    "scope": "一键扫描 Apple 日历或解析航旅纵横 .ics / JSON / CSV 航班行程",
+    "sha256": "026ac69c4e5d652aa68dcca1be208a89eb430fb3c33421ec2c84a2406d9e946e",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "variflight",
+    "name": "飞常准",
+    "scope": "实时航班动态、准点率、机场天气与空铁联运",
+    "sha256": "43f5c1b2fbafb89e13d5bb78d00ca9d9efa345c9bbcab015219cbb51f4ac1fe5",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "vipshop",
+    "name": "唯品会订单",
+    "scope": "离线导入唯品会订单与售后记录，清晰区分整单退款与部分退货",
+    "sha256": "fbe5bbafb544f39001712a08cfb6ed217464112b5230a90383ffb78daf614b37",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "webdav-drives",
+    "name": "多网盘只读挂载",
+    "scope": "经本机或局域网 OpenList 或夸克 WebDAV 严格只读检索云端文档目录",
+    "sha256": "2a55a3d6ddf70f107fbdefcedf8289fb068f632873310794604db4411749368b",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "wechat-export",
+    "name": "微信",
+    "scope": "从你有权使用的明文导出文件或已有本地桥接文件中读取所选会话。",
+    "sha256": "7337841186c527c8bddeea6193018e226ab4bca4862ee173880cf2e6d9ae4822",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "weibo",
+    "name": "微博",
+    "scope": "官方 weibo-cli 本地导出与微博开放平台只读时间线和检索",
+    "sha256": "3b2da03455a14ef96896f1465a69e06fcac356856744a8411eb1bffef817a1b5",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "wps365",
+    "name": "WPS 365",
+    "scope": "企业云文档索引与协作日程（需企业高配权限与管理员授权）",
+    "sha256": "912be7f3441561b819f653b746aa1f32865fe2435e2ed7b6f811f71900f19532",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "xianyu",
+    "name": "闲鱼本地记录",
+    "scope": "纯离线整理闲鱼个人挂单、询价与成交日志，提供本地比价统计",
+    "sha256": "174ab9516ff4bdfb5f1b3da9877d6b77ad59f09b03558e5d026383c957b9edd7",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "xiaohongshu-community",
+    "name": "小红书收藏（安全导入 / 社区桥）",
+    "scope": "本地分享链接离线导入（零风控）或可选本机只读社区 MCP 桥接",
+    "sha256": "bffa131d1f48f0f017d66b2920e89e92cdc8a6b89473532bba94b29ac688cce6",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "xiaoyuzhou-podcast",
+    "name": "小宇宙播客笔记",
+    "scope": "免登录解析公开单集链接的大纲、时间戳章节与精选评论",
+    "sha256": "335a5a5b10dc8d143e53fd8e828aebcfc1eb107761683372dd5aa7fb90dea953",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "ximalaya",
+    "name": "喜马拉雅（小雅开放密钥）",
+    "scope": "小雅开放密钥同步订阅与收听历史，或离线导入播客单集清单",
+    "sha256": "2ce2aa5f28926dd30865c324fc4e72baa16569510119527555d0347ce0428157",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "yuque",
+    "name": "语雀",
+    "scope": "个人付费会员或企业空间知识库、文档与小记同步",
+    "sha256": "f547421706dfc43ba81308a2a153a3dfae9bbaf04984e3e57c3208ed427dc485",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "zhihu-mcp",
+    "name": "知乎 MCP 与公开收藏夹",
+    "scope": "官方统一 MCP 检索、公开收藏夹分页核验与本地快照导入",
+    "sha256": "eca65c9f6aaa5dec4f18fb53bcd94b9107f059ad8c5c5e9e5aafbaf5e83ab09e",
+    "thirdParty": true,
+    "hasKit": true
+  },
+  {
+    "id": "zhihu-open",
+    "name": "知乎开放平台",
+    "scope": "公开问答检索、实时热榜与精选内容只读查询",
+    "sha256": "e60516667a431059f067fd9222019cea0fa0fcbe3a330e9e08be4f04d68cf4fe",
+    "thirdParty": true,
+    "hasKit": true
+  }
+]

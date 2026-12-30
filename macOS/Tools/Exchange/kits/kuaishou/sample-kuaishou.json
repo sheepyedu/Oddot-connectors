@@ -1,0 +1,40 @@
+{
+  "source": "oddot-kuaishou-kit-sample",
+  "exported_at": "2026-12-28T10:30:00+08:00",
+  "granted_scopes": ["user_video_info"],
+  "share_links": [
+    {
+      "photo_id": "3x9a8b7c6d5e4f1",
+      "title": "十分钟学会家常番茄牛腩，汤汁浓郁秘诀",
+      "author": "阿诚厨房日记",
+      "url": "https://www.kuaishou.com/short-video/3x9a8b7c6d5e4f1",
+      "personal_tags": ["家常菜", "炖牛肉", "周末菜单"],
+      "my_note": "牛腩焯水后用温水冲洗，番茄先炒出沙再下锅炖 45 分钟。",
+      "collected_at": "2026-12-26T19:20:00+08:00"
+    },
+    {
+      "photo_id": "3x2m4n6p8q1r9s2",
+      "title": "木工燕尾榫手工锯切角度演示",
+      "author": "匠心木作工坊",
+      "url": "https://www.kuaishou.com/short-video/3x2m4n6p8q1r9s2",
+      "personal_tags": ["木工", "手工教程"],
+      "my_note": "硬木比例 1:8，软木 1:6，记得到手锯片后先用废料试锯。",
+      "collected_at": "2026-12-27T14:15:00+08:00"
+    }
+  ],
+  "video_list": [
+    {
+      "photo_id": "3x7k5j3h1g9f8d0",
+      "caption": "2026 桌面灯光布置复盘：单灯柔光箱实拍对比",
+      "author": "示例创作者账号",
+      "url": "https://www.kuaishou.com/short-video/3x7k5j3h1g9f8d0",
+      "tags": ["摄影布光", "桌面改造"],
+      "view_count": 18420,
+      "like_count": 1245,
+      "comment_count": 86,
+      "share_count": 142,
+      "create_time": "2026-12-25T18:00:00+08:00",
+      "source_kind": "creator_openapi"
+    }
+  ]
+}

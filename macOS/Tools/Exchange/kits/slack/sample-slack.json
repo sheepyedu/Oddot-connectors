@@ -1,0 +1,18 @@
+{
+  "connector": "slack",
+  "mode": "official_web_api_readonly",
+  "portal": "https://api.slack.com/apps",
+  "endpoint": "https://slack.com/api/conversations.history",
+  "scope_example": "C0123456789",
+  "sample_history_response": {
+    "ok": true,
+    "has_more": false,
+    "messages": [
+      {
+        "ts": "1766908800.000100",
+        "user": "U01DEMOUSER",
+        "text": "设计评审会议纪要已归档，核心结论：优先保障离线安全。"
+      }
+    ]
+  }
+}

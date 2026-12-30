@@ -1,0 +1,19 @@
+{
+  "connector": "rollinggo-hotel",
+  "mode": "official_remote_mcp_readonly",
+  "portal": "https://mcp.rollinggo.cn",
+  "endpoint": "https://mcp.rollinggo.cn/mcp",
+  "auth_header": "Authorization: Bearer",
+  "sample_tools": [
+    {
+      "name": "search_hotels",
+      "risk": "read",
+      "description": "按城市、入住离店日期查询酒店实时房价"
+    },
+    {
+      "name": "get_hotel_policy",
+      "risk": "read",
+      "description": "查询房型取消政策与早餐权益"
+    }
+  ]
+}

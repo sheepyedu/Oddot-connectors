@@ -1,0 +1,114 @@
+id,名称,分发,Oddot,奇异点
+gmail,Gmail,内置,已列入,未列入
+notion,Notion,内置,已列入,已列入
+github,GitHub,内置,已列入,已列入
+calendar,日历 (Calendar),内置,已列入,已列入
+zoom,Zoom,内置,已列入,未列入
+whatsapp,WhatsApp,内置,已列入,未列入
+messages,信息 (Messages),内置,已列入,已列入
+x,X (Twitter),内置,已列入,未列入
+oddot-pulse,Oddot Pulse,内置,已列入,已列入
+just-press-record,Just Press Record,内置,已列入,已列入
+browser,浏览器历史,内置,已列入,已列入
+usage,屏幕使用活动,内置,已列入,已列入
+codex,Codex,内置,已列入,已列入
+codex-remote,Codex Remote,内置,已列入,已列入
+claude,Claude Code,内置,已列入,已列入
+antigravity,Antigravity,内置,已列入,已列入
+orca,Orca,内置,已列入,已列入
+imap,其他邮箱 (IMAP),内置,已列入,已列入
+eml,本地邮件 (EML),内置,已列入,已列入
+feishu,飞书 (IM),内置,已列入,已列入
+tencent-meeting,腾讯会议 (本地录制),内置,未列入,已列入
+wechat,微信 (可选安装包),可选签名包,未列入可选包,可选微信包
+wecom,企业微信,原生扩展,未列入,已列入
+weread,微信读书,原生扩展,已列入,已列入
+dida365,滴答清单,原生扩展,已列入,已列入
+tencent-docs,腾讯文档,原生扩展,已列入,已列入
+apple-reminders,提醒事项,原生扩展,已列入,已列入
+apple-notes,备忘录,原生扩展,已列入,已列入
+apple-weather,天气,原生扩展,已列入,已列入
+google-workspace,Google Workspace,市场扩展,已列入,未列入
+ms-teams,Microsoft Teams,市场扩展,已列入,未列入
+linear,Linear,市场扩展,已列入,未列入
+slack,Slack,市场扩展,已列入,未列入
+wechat-export,微信（导出与桥接）,市场扩展,未列入,已列入
+amap-maps,高德地图,市场扩展,已列入,已列入
+caiyun-weather,彩云天气,市场扩展,已列入,已列入
+mcdonalds,麦当劳,市场扩展,已列入,已列入
+variflight,飞常准,市场扩展,已列入,已列入
+rollinggo-hotel,RollingGo 酒店,市场扩展,已列入,已列入
+cn-bills,账单与订阅体检,市场扩展,已列入,已列入
+rail-12306,12306 高铁余票,市场扩展,已列入,已列入
+didi-ride,滴滴打车,市场扩展,已列入,已列入
+luckin-coffee,瑞幸咖啡,市场扩展,已列入,已列入
+kuaidi100,快递 100,市场扩展,已列入,已列入
+eastmoney,东方财富妙想,市场扩展,已列入,已列入
+futu-cloud,富途云端,市场扩展,已列入,已列入
+qichacha,企查查,市场扩展,已列入,已列入
+tianyancha,天眼查,市场扩展,已列入,已列入
+aqara-home,绿米 Aqara,市场扩展,已列入,已列入
+hellobike-hitch,哈啰顺风车,市场扩展,已列入,已列入
+ctrip-wendao,携程问道,市场扩展,已列入,已列入
+qweather,和风天气,市场扩展,已列入,已列入
+zhihu-open,知乎开放平台,市场扩展,已列入,已列入
+yuque,语雀,市场扩展,已列入,已列入
+cubox,Cubox,市场扩展,已列入,已列入
+neodb,NeoDB,市场扩展,已列入,已列入
+dingtalk,钉钉,市场扩展,已列入,已列入
+wps365,WPS 365,市场扩展,已列入,已列入
+home-assistant,Home Assistant 全屋智能,市场扩展,已列入,已列入
+ezbookkeeping,个人记账中枢,市场扩展,已列入,已列入
+health-phr,健康与体检 PHR,市场扩展,已列入,已列入
+webdav-drives,多网盘只读挂载,市场扩展,已列入,已列入
+cn-invoices,数电与 OFD 发票归档,市场扩展,已列入,已列入
+bilibili-shelf,B 站收藏快照,市场扩展,已列入,已列入
+xiaoyuzhou-podcast,小宇宙播客笔记,市场扩展,已列入,已列入
+social-snapshots,社交购物与旧笔记快照,市场扩展,已列入,已列入
+rss-feeds,通用 RSS / Atom 订阅,市场扩展,已列入,已列入
+finance-local,本地多源行情,市场扩展,已列入,已列入
+state-grid,国网电费,市场扩展,已列入,已列入
+flomo,flomo 浮墨笔记,市场扩展,已列入,已列入
+tencent-meeting-mcp,腾讯会议官方 MCP,市场扩展,已列入,已列入
+feishu-workspace,飞书日历文档与任务,市场扩展,已列入,已列入
+zhihu-mcp,知乎 MCP 与公开收藏夹,市场扩展,已列入,已列入
+baidu-maps,百度地图,市场扩展,已列入,已列入
+tencent-maps,腾讯地图,市场扩展,已列入,已列入
+fliggy,飞猪 FlyAI,市场扩展,已列入,已列入
+flight-master,航班管家 DAST,市场扩展,已列入,已列入
+weibo,微博,市场扩展,已列入,已列入
+qq-music,QQ 音乐,市场扩展,已列入,已列入
+qq-music-community,QQ 音乐歌单（社区版）,市场扩展,已列入,已列入
+douyin,抖音（开放 CLI 与分享导入）,市场扩展,已列入,已列入
+ximalaya,喜马拉雅（小雅开放密钥）,市场扩展,已列入,已列入
+baidu-netdisk,百度网盘（官方只读 MCP）,市场扩展,已列入,已列入
+netease-music,网易云音乐（官方 CLI 与歌单导入）,市场扩展,已列入,已列入
+smzdm,什么值得买 · 海纳比价,市场扩展,已列入,已列入
+huawei-health,华为运动健康,市场扩展,已列入,已列入
+rail-12306-trips,12306 我的铁路行程,市场扩展,已列入,已列入
+ctrip-trips,携程我的行程与确认单,市场扩展,已列入,已列入
+douban-community,豆瓣书影音（社区版）,市场扩展,已列入,已列入
+xiaohongshu-community,小红书收藏（安全导入 / 社区桥）,市场扩展,已列入,已列入
+taobao,淘宝 / 天猫订单,市场扩展,已列入,已列入
+jd-orders,京东订单与保修,市场扩展,已列入,已列入
+pinduoduo,拼多多订单,市场扩展,已列入,已列入
+xianyu,闲鱼本地记录,市场扩展,已列入,已列入
+vipshop,唯品会订单,市场扩展,已列入,已列入
+meituan,美团外卖与团购,市场扩展,已列入,已列入
+eleme,饿了么与淘宝闪购,市场扩展,已列入,已列入
+dianping,大众点评探店收藏,市场扩展,已列入,已列入
+dewu,得物订单与鉴别,市场扩展,已列入,已列入
+freshippo,盒马电子小票,市场扩展,已列入,已列入
+suning,苏宁家电与保修单,市场扩展,已列入,已列入
+sf-express,顺丰速运,市场扩展,已列入,已列入
+cainiao,菜鸟裹裹 / 菜鸟驿站,市场扩展,已列入,已列入
+qunar,去哪儿旅行确认单,市场扩展,已列入,已列入
+tongcheng,同程旅行与商旅,市场扩展,已列入,已列入
+umetrip,航旅纵横日历行程,市场扩展,已列入,已列入
+dida-chuxing,嘀嗒出行行程归档,市场扩展,已列入,已列入
+air-china,中国国航电子行程单,市场扩展,已列入,已列入
+china-southern,南方航空电子行程单,市场扩展,已列入,已列入
+kuaishou,快手（分享收藏与创作者导出）,市场扩展,已列入,已列入
+toutiao,今日头条（收藏备注与热榜桥）,市场扩展,已列入,已列入
+keep-fitness,Keep 运动（去坐标 GPX 与摘要）,市场扩展,已列入,已列入
+bilibili-community,B 站观看清单（分享与创作者版）,市场扩展,已列入,已列入

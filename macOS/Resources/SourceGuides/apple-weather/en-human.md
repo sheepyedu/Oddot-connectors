@@ -1,0 +1,23 @@
+# Weather
+
+Direct city weather via Open-Meteo or optional macOS Shortcut.
+
+> **Channel**: Official (built-in) · **Estimated clicks**: 1–2 · **Official portal**: https://open-meteo.com/
+
+## Setup steps
+
+![Weather setup workflow](../../GuideImages/apple-weather/en.svg)
+
+![Oddot setup screen](../../GuideImages/apple-weather/ui-zh.png)
+
+1. Oddot · Open Weather; City weather (Zero setup) is selected by default.
+
+2. Oddot · Enter a city name (e.g. Beijing, Tokyo, San Francisco) or pick a quick chip.
+
+3. Oddot · Click Connect and sync and verify the current conditions and 3-day outlook.
+
+4. Optional Shortcut · Switch to Apple Shortcuts and create a shortcut named exactly Oddot Weather ending with a Text action.
+
+## Privacy & security
+
+Refreshes every 20 minutes while Oddot runs. When enabled, matching records may be sent to your selected model for search or review. Pause or disconnect in details.

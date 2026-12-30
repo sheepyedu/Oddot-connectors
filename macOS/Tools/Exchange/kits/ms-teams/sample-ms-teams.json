@@ -1,0 +1,26 @@
+{
+  "connector": "ms-teams",
+  "mode": "official_microsoft_graph_oauth_readonly",
+  "portal": "https://entra.microsoft.com/",
+  "redirect_uri": "http://localhost",
+  "endpoint": "https://graph.microsoft.com/v1.0/teams/{teamId}/channels/{channelId}/messages",
+  "sample_graph_response": {
+    "value": [
+      {
+        "id": "msg_sample_101",
+        "messageType": "message",
+        "createdDateTime": "2026-12-28T10:00:00Z",
+        "from": {
+          "user": {
+            "displayName": "Alex Chen"
+          }
+        },
+        "body": {
+          "contentType": "text",
+          "content": "本周发布清单已定稿，请各位在周五前确认测试项。"
+        },
+        "replies": []
+      }
+    ]
+  }
+}

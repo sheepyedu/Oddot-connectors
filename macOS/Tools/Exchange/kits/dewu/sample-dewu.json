@@ -1,0 +1,37 @@
+{
+  "exported_at": "2026-12-28T20:00:00+08:00",
+  "orders": [
+    {
+      "order_id": "DW2026121500881234",
+      "brand": "Nike",
+      "product_name": "Air Jordan 1 Retro High OG 芝加哥复刻",
+      "sku_code": "DZ5485-612",
+      "size": "42.5码",
+      "paid_amount": 1699.0,
+      "purchase_time": "2026-12-15 20:10:00",
+      "status": "已签收"
+    },
+    {
+      "order_id": "DW2026122400994321",
+      "brand": "New Balance",
+      "product_name": "990v6 元祖灰 复古跑步鞋",
+      "sku_code": "M990GL6",
+      "size": "EU 43",
+      "paid_amount": 1249.0,
+      "purchase_time": "2026-12-24 11:25:00",
+      "status": "已签收",
+      "notes": "暂未导入对应鉴别证书"
+    }
+  ],
+  "certificates": [
+    {
+      "cert_id": "DWCERT2026121700088",
+      "sku_code": "DZ5485-612",
+      "size": "EU 42.5",
+      "purchase_time": "2026-12-15 20:10:00",
+      "auth_time": "2026-12-17 15:40:00",
+      "authenticator": "得物多道查验鉴别中心",
+      "verdict": "鉴别为真（符合正品工艺标准，鞋标、中底走线与鞋盒钢印查验一致）"
+    }
+  ]
+}

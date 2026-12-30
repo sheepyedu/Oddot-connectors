@@ -1,0 +1,21 @@
+{
+  "connector": "aqara-home",
+  "mode": "official_remote_mcp",
+  "portal": "https://agent.aqara.com/login",
+  "endpoints": {
+    "default": "https://ai-echo.aqara.cn/echo/mcp",
+    "cross_region": "https://agent.aqara.com/open/mcp"
+  },
+  "sample_tools": [
+    {
+      "name": "list_devices",
+      "risk": "read",
+      "description": "查询家庭智能设备列表与实时状态"
+    },
+    {
+      "name": "trigger_scene",
+      "risk": "write",
+      "description": "执行指定家庭场景（执行前须确认）"
+    }
+  ]
+}

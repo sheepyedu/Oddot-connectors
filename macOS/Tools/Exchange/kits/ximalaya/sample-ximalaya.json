@@ -1,0 +1,37 @@
+{
+  "source": "ximalaya-xiaoya-export",
+  "exported_at": "2026-12-28T11:30:00Z",
+  "subscriptions": [
+    {
+      "album_id": "31415926",
+      "album_title": "科技史漫谈",
+      "anchor": "林博士电台",
+      "url": "https://www.ximalaya.com/album/31415926",
+      "subscribed_at": "2026-12-10T08:00:00Z",
+      "summary": "每周一期，梳理计算史、通信史与开源社区的关键节点。"
+    }
+  ],
+  "listening_history": [
+    {
+      "album_id": "31415926",
+      "track_id": "88001234",
+      "album_title": "科技史漫谈",
+      "track_title": "第 18 期：从 Unix 管道到现代本地优先工具",
+      "anchor": "林博士电台",
+      "duration": 2700,
+      "played_seconds": 1620,
+      "played_at": "2026-12-27T21:15:00Z",
+      "url": "https://www.ximalaya.com/sound/88001234"
+    },
+    {
+      "album_id": "52013140",
+      "track_id": "88005678",
+      "album_title": "清晨经济学",
+      "track_title": "第 102 期：订阅制经济的定价逻辑",
+      "anchor": "周刊观察员",
+      "duration": 1800,
+      "played_at": "2026-12-28T07:45:00Z",
+      "url": "https://www.ximalaya.com/sound/88005678"
+    }
+  ]
+}

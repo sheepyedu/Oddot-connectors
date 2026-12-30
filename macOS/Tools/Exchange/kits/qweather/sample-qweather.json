@@ -1,0 +1,23 @@
+{
+  "connector": "qweather",
+  "mode": "official_dedicated_host_https_api",
+  "portal": "https://console.qweather.com",
+  "scope_format": "<dedicated-host>.qweatherapi.com|<city-or-lon,lat>",
+  "scope_example": "demo123.re.qweatherapi.com|北京",
+  "auth_methods": [
+    "Console API Key via X-QW-Api-Key header",
+    "Ed25519 JWT JSON with sub, kid, and Ed25519 PKCS8 PEM"
+  ],
+  "sample_weather_now": {
+    "code": "200",
+    "updateTime": "2026-12-28T08:00+08:00",
+    "now": {
+      "temp": "4",
+      "feelsLike": "1",
+      "text": "晴",
+      "windDir": "西北风",
+      "windScale": "2",
+      "humidity": "32"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "tools": [
+      {
+        "name": "get_stock_kline",
+        "description": "只读查询 A 股、港股或美股历史日线与周线行情",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "symbol": {
+              "type": "string",
+              "description": "证券代码"
+            },
+            "period": {
+              "type": "string",
+              "description": "周期 daily/weekly"
+            }
+          },
+          "required": [
+            "symbol"
+          ]
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "get_financial_summary",
+        "description": "只读查询公开财报营收与净利润摘要（仅供研究参考）",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "symbol": {
+              "type": "string",
+              "description": "证券代码"
+            }
+          },
+          "required": [
+            "symbol"
+          ]
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      }
+    ]
+  }
+}

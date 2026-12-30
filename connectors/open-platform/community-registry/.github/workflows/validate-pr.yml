@@ -1,0 +1,204 @@
+name: Validate Connector PR
+
+on:
+  pull_request:
+    paths:
+      - "connectors/**"
+      - "scripts/**"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: validate-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Security, Schema & Dry-Run Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Detect changed connectors
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,47}$")
+          base = os.environ["BASE_SHA"]
+          head = os.environ["HEAD_SHA"]
+          raw = subprocess.check_output(
+              ["git", "diff", "--name-only", "-z", f"{base}...{head}"]
+          )
+          paths = [p.decode("utf-8", errors="surrogateescape") for p in raw.split(b"\x00") if p]
+
+          changed_names: set[str] = set()
+          for rel in paths:
+              parts = rel.split("/")
+              if parts[0] != "connectors":
+                  continue
+              if len(parts) == 2 and parts[1] == ".gitkeep":
+                  continue
+              if len(parts) < 2:
+                  continue
+              dirname = parts[1]
+              candidate = Path("connectors", dirname)
+              if len(parts) == 2 and not candidate.exists() and not candidate.is_symlink():
+                  continue
+              if not ID_RE.fullmatch(dirname):
+                  print(
+                      f"ERROR: Invalid connector directory name under connectors/: {dirname!r} "
+                      f"(must match {ID_RE.pattern})",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              if candidate.is_symlink():
+                  print(
+                      f"ERROR: Symlink connector directory rejected: connectors/{dirname}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              if candidate.is_dir():
+                  changed_names.add(dirname)
+
+          changed_dirs = [f"connectors/{name}" for name in sorted(changed_names)]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write("dirs=" + " ".join(changed_dirs) + "\n")
+              fh.write(f"count={len(changed_dirs)}\n")
+          print("Changed connector directories:", changed_dirs)
+          PY
+
+      - name: Run Oddot CI Audit
+        id: audit
+        continue-on-error: true
+        env:
+          CHANGED_DIRS: ${{ steps.changed.outputs.dirs }}
+          CHANGED_COUNT: ${{ steps.changed.outputs.count }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+
+          DIR_RE = re.compile(r"^connectors/[a-z][a-z0-9-]{1,47}$")
+          count = int(os.environ.get("CHANGED_COUNT") or "0")
+          raw_dirs = [d for d in (os.environ.get("CHANGED_DIRS") or "").split() if d]
+          for d in raw_dirs:
+              if not DIR_RE.fullmatch(d):
+                  print(f"ERROR: Invalid connector directory path: {d!r}", file=sys.stderr)
+                  sys.exit(1)
+
+          if count > 0 and raw_dirs:
+              cmd = [
+                  sys.executable,
+                  "scripts/ci_audit.py",
+                  "--format",
+                  "markdown",
+                  "--report-file",
+                  "audit-report.md",
+                  *raw_dirs,
+              ]
+          else:
+              cmd = [
+                  sys.executable,
+                  "scripts/ci_audit.py",
+                  "--all",
+                  "--allow-empty",
+                  "--connectors-dir",
+                  "connectors",
+                  "--format",
+                  "markdown",
+                  "--report-file",
+                  "audit-report.md",
+              ]
+          sys.exit(subprocess.call(cmd))
+          PY
+
+      - name: Dry-run deterministic .oddotpkg pack
+        id: pack
+        if: steps.audit.outcome == 'success' && steps.changed.outputs.count > 0
+        env:
+          CHANGED_DIRS: ${{ steps.changed.outputs.dirs }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          DIR_RE = re.compile(r"^connectors/[a-z][a-z0-9-]{1,47}$")
+          raw_dirs = [d for d in (os.environ.get("CHANGED_DIRS") or "").split() if d]
+          only_args: list[str] = []
+          for d in raw_dirs:
+              if not DIR_RE.fullmatch(d):
+                  print(f"ERROR: Invalid connector directory path: {d!r}", file=sys.stderr)
+                  sys.exit(1)
+              only_args.extend(["--only", Path(d).name])
+
+          subprocess.run(
+              [
+                  sys.executable,
+                  "scripts/build_registry.py",
+                  "--connectors-dir",
+                  "connectors",
+                  "--output",
+                  "/tmp/oddot-pr-dist",
+                  *only_args,
+              ],
+              check=True,
+          )
+          sums = Path("/tmp/oddot-pr-dist/SHA256SUMS.txt").read_text(encoding="utf-8")
+          with open("audit-report.md", "a", encoding="utf-8") as fh:
+              fh.write("\n### 📦 Dry-Run Package Checksums\n```text\n")
+              fh.write(sums)
+              fh.write("```\n")
+          PY
+
+      - name: Post or update PR audit comment
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- oddot-connector-audit -->';
+            const body = fs.existsSync('audit-report.md')
+              ? fs.readFileSync('audit-report.md', 'utf8')
+              : `${marker}\n❌ Audit failed before generating a report. Check workflow logs.`;
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.rest.issues.listComments({ owner, repo, issue_number, per_page: 100 });
+            const existing = comments.data.find(c => c.body && c.body.includes(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      - name: Enforce audit result
+        if: steps.audit.outcome != 'success'
+        run: |
+          echo "Connector audit failed. See the PR audit comment for details." >&2
+          exit 1

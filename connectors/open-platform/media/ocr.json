@@ -1,0 +1,14 @@
+{
+  "protocol": "oddot.media.v1",
+  "operation": "ocr",
+  "engine": "Vision",
+  "version": "1.0.0",
+  "types": [
+    "image/jpeg",
+    "image/png",
+    "image/heic",
+    "image/webp"
+  ],
+  "max_bytes": 16777216,
+  "local_only": true
+}

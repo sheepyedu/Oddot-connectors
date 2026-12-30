@@ -1,0 +1,19 @@
+{
+  "connector": "variflight",
+  "mode": "official_remote_mcp_readonly",
+  "portal": "https://ai.variflight.com",
+  "endpoint": "https://ai.variflight.com/servers/aviation/mcp",
+  "auth_header": "X-API-Key",
+  "sample_tools": [
+    {
+      "name": "search_flight_status",
+      "risk": "read",
+      "description": "查询指定航班号实时起降状态与准点率"
+    },
+    {
+      "name": "search_route_flights",
+      "risk": "read",
+      "description": "按出发地与目的地查询航班班次"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "source": "qqmusic-skills",
+  "edition": "official",
+  "exported_at": "2026-12-29T09:00:00+08:00",
+  "listening_stats": {
+    "daily": {
+      "period": "daily",
+      "date_range": "2026-12-28",
+      "total_minutes": 48.5,
+      "song_count": 14,
+      "top_artists": ["周杰伦", "陈奕迅"],
+      "top_genres": ["华语流行", "轻音乐"],
+      "peak_hour": "21:00-22:00",
+      "updated_at": "2026-12-29T00:05:00+08:00"
+    },
+    "weekly": {
+      "period": "weekly",
+      "date_range": "2026-12-22 ~ 2026-12-28",
+      "total_minutes": 342.0,
+      "song_count": 96,
+      "top_artists": ["周杰伦", "陈奕迅", "坂本龙一"],
+      "top_genres": ["华语流行", "器乐纯音乐", "爵士"],
+      "peak_hour": "20:00-23:00",
+      "updated_at": "2026-12-29T00:05:00+08:00"
+    },
+    "monthly": {
+      "period": "monthly",
+      "date_range": "2026-12",
+      "total_minutes": 1420.0,
+      "song_count": 385,
+      "top_artists": ["周杰伦", "坂本龙一", "王菲"],
+      "top_genres": ["华语流行", "原声配乐", "独立民谣"],
+      "updated_at": "2026-12-29T00:05:00+08:00"
+    }
+  },
+  "recommendations": [
+    {
+      "songmid": "0039MnYb0qxYhV",
+      "title": "晴天",
+      "singers": [{"name": "周杰伦"}],
+      "album": {"name": "叶惠美"},
+      "reason": "根据你近期常听的华语经典推荐",
+      "scene": "专注工作",
+      "recommended_at": "2026-12-29T08:00:00+08:00"
+    },
+    {
+      "songmid": "001Qu4I30eVFYb",
+      "title": "Merry Christmas Mr. Lawrence",
+      "singers": [{"name": "坂本龙一"}],
+      "album": {"name": "BTTB"},
+      "reason": "适合深夜阅读的钢琴纯音乐",
+      "scene": "夜间阅读",
+      "recommended_at": "2026-12-29T08:00:00+08:00"
+    }
+  ],
+  "playlists": [
+    {
+      "playlist_id": "8812345678",
+      "title": "深度编程与阅读纯音乐",
+      "creator": {"nickname": "样本歌单精选"},
+      "song_count": 2,
+      "tags": ["纯音乐", "专注", "钢琴"],
+      "description": "适合写代码和阅读时循环播放的安静旋律。",
+      "updated_at": "2026-12-25T18:00:00+08:00",
+      "songs": [
+        {
+          "songmid": "001Qu4I30eVFYb",
+          "title": "Merry Christmas Mr. Lawrence",
+          "singers": [{"name": "坂本龙一"}],
+          "duration": 274
+        },
+        {
+          "songmid": "004Z8Ihr0JIu5s",
+          "title": "Summer",
+          "singers": [{"name": "久石让"}],
+          "duration": 225
+        }
+      ]
+    }
+  ]
+}

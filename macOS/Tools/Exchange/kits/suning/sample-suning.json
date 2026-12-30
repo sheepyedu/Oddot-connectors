@@ -1,0 +1,40 @@
+{
+  "exported_at": "2026-12-28T20:00:00+08:00",
+  "orders": [
+    {
+      "order_id": "SN2026111100881122",
+      "brand": "美的 Midea",
+      "product_name": "美的酷省电 1.5匹 新一级能效变频壁挂空调",
+      "model": "KFR-35GW/N8KS1-1",
+      "paid_amount": 2599.0,
+      "purchase_date": "2026-11-11"
+    },
+    {
+      "order_id": "SN2026121200993344",
+      "brand": "海尔 Haier",
+      "product_name": "海尔精华洗 10公斤 滚筒洗衣机",
+      "model": "EG100MATE29S",
+      "paid_amount": 2199.0,
+      "purchase_date": "2026-12-12",
+      "notes": "尚待补充电子发票与上门安装保修凭证"
+    }
+  ],
+  "invoices": [
+    {
+      "order_id": "SN2026111100881122",
+      "model": "KFR-35GW/N8KS1-1",
+      "invoice_no": "26321000000887766554",
+      "invoice_date": "2026-11-12",
+      "amount": 2599.0
+    }
+  ],
+  "warranties": [
+    {
+      "order_id": "SN2026111100881122",
+      "model": "KFR-35GW/N8KS1-1",
+      "warranty_period": "整机6年免费包修",
+      "installation_date": "2026-11-15",
+      "service_phone": "400-889-9315"
+    }
+  ]
+}

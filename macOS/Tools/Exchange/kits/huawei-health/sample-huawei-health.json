@@ -1,0 +1,52 @@
+{
+  "steps": [
+    {
+      "start_time": "2026-12-28T08:00:00+08:00",
+      "end_time": "2026-12-28T12:00:00+08:00",
+      "device": "HUAWEI WATCH GT 5",
+      "steps": 4200
+    },
+    {
+      "start_time": "2026-12-28T13:00:00+08:00",
+      "end_time": "2026-12-28T20:30:00+08:00",
+      "device": "HUAWEI WATCH GT 5",
+      "steps": 5100
+    },
+    {
+      "start_time": "2026-12-28T08:15:00+08:00",
+      "end_time": "2026-12-28T20:00:00+08:00",
+      "device": "HUAWEI Pura 70",
+      "steps": 6800
+    },
+    {
+      "start_time": "2026-12-29T00:25:00+08:00",
+      "end_time": "2026-12-29T09:00:00+08:00",
+      "device": "HUAWEI WATCH GT 5",
+      "steps": 3150
+    }
+  ],
+  "sleep": [
+    {
+      "start_time": "2026-12-28T23:20:00+08:00",
+      "end_time": "2026-12-29T07:05:00+08:00",
+      "sleep_minutes": 465,
+      "deep_sleep_min": 112,
+      "light_sleep_min": 258,
+      "rem_sleep_min": 95,
+      "sleep_score": 86,
+      "device": "HUAWEI WATCH GT 5"
+    }
+  ],
+  "workouts": [
+    {
+      "start_time": "2026-12-28T18:10:00+08:00",
+      "end_time": "2026-12-28T18:45:00+08:00",
+      "workout_type": "户外跑步",
+      "duration_min": 35,
+      "distance_km": 5.2,
+      "calories_kcal": 348,
+      "avg_hr": 148,
+      "device": "HUAWEI WATCH GT 5"
+    }
+  ]
+}

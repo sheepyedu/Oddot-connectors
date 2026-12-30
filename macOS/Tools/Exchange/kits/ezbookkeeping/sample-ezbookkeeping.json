@@ -1,0 +1,37 @@
+{
+  "success": true,
+  "result": {
+    "items": [
+      {
+        "id": "ezbk_tx_001",
+        "type": 3,
+        "time": 1766908800,
+        "sourceAmount": 4200,
+        "category": {
+          "name": "餐饮"
+        },
+        "comment": "工作日午餐便当"
+      },
+      {
+        "id": "ezbk_tx_002",
+        "type": 3,
+        "time": 1766995200,
+        "sourceAmount": 12800,
+        "category": {
+          "name": "图书"
+        },
+        "comment": "技术参考书两本"
+      },
+      {
+        "id": "ezbk_tx_003",
+        "type": 2,
+        "time": 1767000000,
+        "sourceAmount": 50000,
+        "category": {
+          "name": "稿费收入"
+        },
+        "comment": "技术专栏结算"
+      }
+    ]
+  }
+}

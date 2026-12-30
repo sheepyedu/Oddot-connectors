@@ -1,0 +1,29 @@
+{
+  "connector": "baidu-maps",
+  "mode": "official_remote_mcp_and_place_v2_rest",
+  "endpoint": "https://mcp.map.baidu.com/mcp",
+  "rest_fallback": "https://api.map.baidu.com/place/v2/search",
+  "auth_modes": [
+    "Map Agent Plan Bearer Token (Authorization header)",
+    "Developer Server AK (32-char Server AK; query param automatically redacted)"
+  ],
+  "privacy_policy": "Read-only single-query place and route lookup; never infer home or workplace address.",
+  "sample_place_response": {
+    "status": 0,
+    "message": "ok",
+    "results": [
+      {
+        "uid": "sample_poi_001",
+        "name": "中关村软件园一期",
+        "address": "北京市海淀区东北旺西路8号",
+        "province": "北京市",
+        "city": "北京市",
+        "area": "海淀区",
+        "location": {
+          "lat": 40.049317,
+          "lng": 116.298449
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "source": "ncm-cli",
+  "mode": "read-only",
+  "exported_at": "2026-12-28T14:00:00Z",
+  "playlists": [
+    {
+      "id": "24381616",
+      "name": "深夜编码专注歌单",
+      "description": "纯音乐、氛围电子与轻爵士，适合深度思考与写代码。",
+      "tags": ["纯音乐", "电子", "专注"],
+      "updateTime": 1766900000000,
+      "tracks": [
+        {
+          "id": "186016",
+          "name": "Merry Christmas Mr. Lawrence",
+          "artists": [{"name": "坂本龙一"}],
+          "album": {"name": "1996"},
+          "duration_ms": 286000
+        },
+        {
+          "id": "287035",
+          "name": "Aruarian Dance",
+          "artists": [{"name": "Nujabes"}],
+          "album": {"name": "Samurai Champloo Music Record"},
+          "duration_ms": 250000
+        }
+      ]
+    }
+  ],
+  "daily_recommendations": [
+    {
+      "id": "526464293",
+      "name": "Summer",
+      "artists": [{"name": "久石让"}],
+      "album": {"name": "菊次郎的夏天 原声带"},
+      "reason": "根据你常听的钢琴纯音乐推荐"
+    }
+  ],
+  "liked_summary": {
+    "total_liked": 368,
+    "top_artists": ["坂本龙一", "久石让", "Nujabes"],
+    "top_genres": ["纯音乐", "氛围电子", "爵士"],
+    "updated_at": "2026-12-28T14:00:00Z"
+  }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Oddot Sample RSS Subscriptions</title>
+  </head>
+  <body>
+    <outline text="Tech &amp; Reading" title="Tech &amp; Reading">
+      <outline type="rss" text="Example Weekly" title="Example Weekly" xmlUrl="https://example.org/weekly/rss.xml"/>
+      <outline type="rss" text="Local RSSHub Demo" title="Local RSSHub Demo" xmlUrl="http://127.0.0.1:1200/demo/feed"/>
+    </outline>
+  </body>
+</opml>

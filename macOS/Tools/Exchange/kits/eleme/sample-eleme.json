@@ -1,0 +1,51 @@
+{
+  "exported_at": "2026-12-28T20:00:00+08:00",
+  "orders": [
+    {
+      "channel": "饿了么",
+      "order_id": "ELM202612270019283",
+      "store": "瑞幸咖啡（人民广场店）",
+      "items": "生椰拿铁（热） x1、厚乳拿铁 x1",
+      "paid_amount": 25.8,
+      "order_time": "2026-12-27 09:12:00",
+      "status": "已送达"
+    },
+    {
+      "channel": "饿了么",
+      "order_id": "ELM202612270019283",
+      "store": "瑞幸咖啡（人民广场店）",
+      "items": "生椰拿铁（热） x1、厚乳拿铁 x1",
+      "paid_amount": 25.8,
+      "order_time": "2026-12-27 09:12:00",
+      "status": "已完成"
+    },
+    {
+      "channel": "饿了么",
+      "order_id": "ELM202612280044510",
+      "store": "喜茶（来福士店）",
+      "items": "多肉葡萄少冰不额外加糖 x1",
+      "paid_amount": 19.0,
+      "order_time": "2026-12-28 14:30:00",
+      "status": "已送达"
+    },
+    {
+      "channel": "淘宝闪购",
+      "order_id": "TBFLASH20261228008812",
+      "store": "喜茶（来福士店）",
+      "items": "多肉葡萄少冰不额外加糖 x1",
+      "paid_amount": 18.5,
+      "order_time": "2026-12-28 14:34:00",
+      "status": "已送达",
+      "notes": "淘宝闪购渠道立减 0.5 元"
+    },
+    {
+      "channel": "淘宝闪购",
+      "order_id": "TBFLASH20261228009945",
+      "store": "罗森便利店（淮海中路店）",
+      "items": "冰皮月亮蛋糕 x1、无糖乌龙茶 x2",
+      "paid_amount": 22.9,
+      "order_time": "2026-12-28 21:05:00",
+      "status": "已完成"
+    }
+  ]
+}

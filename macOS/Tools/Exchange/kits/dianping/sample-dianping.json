@@ -1,0 +1,41 @@
+{
+  "exported_at": "2026-12-28T20:00:00+08:00",
+  "stores": [
+    {
+      "city": "上海市",
+      "store_name": "南翔馒头殿（豫园店）",
+      "category": "本帮江浙菜 · 小吃",
+      "address": "上海市黄浦区豫园路85号",
+      "avg_price": 78,
+      "my_rating": "4.5/5",
+      "status": "已打卡",
+      "recommended_dishes": ["蟹粉小笼包", "传统鲜肉小笼"],
+      "tasting_notes": "工作日上午十点前基本不排队，蟹粉小笼皮薄汁足。",
+      "url": "https://m.dianping.com/shopshare/demo-nanxiang-yuyuan",
+      "visited_at": "2026-12-18 10:30:00"
+    },
+    {
+      "city": "上海",
+      "store_name": "南翔馒头殿",
+      "branch_name": "豫园店",
+      "address": "上海市黄浦区豫园路85号",
+      "recommended_dishes": ["蟹黄灌汤包"],
+      "tasting_notes": "二楼靠窗位视野更好，适合带外地朋友来。",
+      "url": "https://m.dianping.com/shopshare/demo-nanxiang-yuyuan",
+      "visited_at": "2026-12-26 11:00:00"
+    },
+    {
+      "city": "杭州",
+      "store_name": "福缘居酒楼（河坊街店）",
+      "category": "杭帮菜",
+      "address": "杭州市上城区河坊街35号",
+      "avg_price": 115,
+      "my_rating": "5/5",
+      "status": "想去",
+      "recommended_dishes": ["脆皮大肠", "油淋鸡"],
+      "tasting_notes": "朋友强推的杭帮老馆子，提前半小时拿号。",
+      "url": "https://m.dianping.com/shopshare/demo-fuyuanju-hz",
+      "saved_at": "2026-12-27 19:40:00"
+    }
+  ]
+}

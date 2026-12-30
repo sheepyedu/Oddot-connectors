@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Hacker News Front Page (Sample)</title>
+    <link>https://news.ycombinator.com/</link>
+    <description>Sample RSS feed for Oddot declarative connector validation and PII redaction.</description>
+    <item>
+      <guid>hn-42001</guid>
+      <title>Show HN: Local-First Personal Memory Engine</title>
+      <link>https://news.ycombinator.com/item?id=42001</link>
+      <pubDate>Mon, 02 Mar 2026 09:30:00 GMT</pubDate>
+      <description><![CDATA[<p>A zero-cloud local SQLite engine for personal recall. Demo contact 13812345678 and meeting point 39.904200, 116.407396 should be redacted.</p>]]></description>
+    </item>
+    <item>
+      <guid>hn-42002</guid>
+      <title>Designing Safe Sandboxes for MCP Plugins</title>
+      <link>https://news.ycombinator.com/item?id=42002</link>
+      <pubDate>Mon, 02 Mar 2026 11:15:00 GMT</pubDate>
+      <description><![CDATA[<p>Strict HTTPS allowlists, O_NOFOLLOW symlink checks, and 取件码: A9982 redaction keep personal data private.</p>]]></description>
+    </item>
+    <item>
+      <guid>hn-42003</guid>
+      <title>Why Deterministic ZIP Packaging Matters for Audits</title>
+      <link>https://news.ycombinator.com/item?id=42003</link>
+      <pubDate>Mon, 02 Mar 2026 14:45:00 GMT</pubDate>
+      <description>Reproducible timestamps and sorted entries yield stable SHA-256 digests across builds.</description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,39 @@
+{
+  "tickets": [
+    {
+      "ticket_no": "****5678",
+      "doc_type": "notice",
+      "status": "ticketed",
+      "flight_no": "CZ3101",
+      "origin": "广州白云(CAN) T2",
+      "destination": "北京大兴(PKX)",
+      "flight_date": "2026-12-31",
+      "depart_time": "2026-12-31 08:00",
+      "issue_channel": "南航官网直销"
+    },
+    {
+      "ticket_no": "784-2026125678",
+      "doc_type": "receipt",
+      "status": "ticketed",
+      "flight_no": "CZ3101",
+      "origin": "广州白云(CAN) T2",
+      "destination": "北京大兴(PKX)",
+      "flight_date": "2026-12-31",
+      "depart_time": "2026-12-31 08:00",
+      "total_amount": 1420.0,
+      "issue_channel": "南航官网直销"
+    },
+    {
+      "ticket_no": "784-2026129901",
+      "doc_type": "notice",
+      "status": "ticketed",
+      "flight_no": "CZ385",
+      "origin": "广州白云(CAN) T2",
+      "destination": "东京羽田(HND)",
+      "flight_date": "2027-01-10",
+      "depart_time": "2027-01-10 09:30",
+      "issue_channel": "第三方机票代理",
+      "is_international": true
+    }
+  ]
+}

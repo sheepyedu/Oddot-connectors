@@ -1,0 +1,13 @@
+{
+  "protocol": "oddot.media.v1",
+  "operation": "frames",
+  "engine": "AVFoundation",
+  "version": "1.0.0",
+  "types": [
+    "video/mp4",
+    "video/quicktime",
+    "video/webm"
+  ],
+  "max_bytes": 16777216,
+  "local_only": true
+}

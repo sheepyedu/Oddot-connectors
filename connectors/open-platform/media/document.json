@@ -1,0 +1,16 @@
+{
+  "protocol": "oddot.media.v1",
+  "operation": "document",
+  "engine": "PDFKit",
+  "version": "1.0.0",
+  "types": [
+    "text/plain",
+    "application/pdf",
+    "application/json",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "text/markdown",
+    "text/csv"
+  ],
+  "max_bytes": 16777216,
+  "local_only": true
+}

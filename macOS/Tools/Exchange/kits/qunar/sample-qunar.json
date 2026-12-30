@@ -1,0 +1,34 @@
+{
+  "orders": [
+    {
+      "order_id": "QN2026122900981234",
+      "category": "flight",
+      "status": "ticketed",
+      "flight_no": "MU5101",
+      "departure": "上海虹桥T2",
+      "arrival": "北京首都T2",
+      "depart_time": "2026-12-31 08:00",
+      "arrive_time": "2026-12-31 10:20",
+      "refund_policy": "起飞前4小时免费改签，退票按舱位收取5%手续费",
+      "updated_at": "2026-12-28T10:00:00+08:00"
+    },
+    {
+      "order_id": "QN2026122900985678",
+      "category": "hotel",
+      "status": "confirmed",
+      "hotel_name": "北京朝阳示例商务酒店",
+      "check_in": "2026-12-31",
+      "check_out": "2027-01-02",
+      "room_type": "舒适大床房（含双早）",
+      "refund_policy": "入住当日18:00前可免费取消",
+      "updated_at": "2026-12-28T11:30:00+08:00"
+    },
+    {
+      "order_id": "QN2026122900985678",
+      "category": "hotel",
+      "status": "cancelled",
+      "hotel_name": "北京朝阳示例商务酒店",
+      "updated_at": "2026-12-29T09:15:00+08:00"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "source": "meituan",
+  "exported_at": "2026-12-28T20:00:00+08:00",
+  "takeout_orders": [
+    {
+      "order_id": "MT2026122600018821",
+      "store": "老乡鸡（静安寺店）",
+      "items": [
+        {"name": "肥西老母鸡汤", "qty": 1, "price": 18.0},
+        {"name": "梅菜扣肉饭", "qty": 1, "price": 24.0}
+      ],
+      "original_amount": 48.0,
+      "paid_amount": 35.5,
+      "order_time": "2026-12-26 12:08:15",
+      "fulfillment_date": "2026-12-26 12:37:00",
+      "status": "已送达",
+      "notes": "准时达，汤品热乎"
+    }
+  ],
+  "vouchers": [
+    {
+      "voucher_id": "MTV202612209901",
+      "store": "海底捞火锅（南京西路店）",
+      "package_name": "工作日双人畅享套餐",
+      "original_amount": 268.0,
+      "paid_amount": 188.0,
+      "order_time": "2026-12-20 10:15:00",
+      "expiry_date": "2027-01-31",
+      "status": "待使用",
+      "updated_at": "2026-12-20 10:15:00",
+      "voucher_code": "DEMO-1122-3344",
+      "notes": "购买成功，到店出示核销码：DEMO-1122-3344 即可核销"
+    },
+    {
+      "voucher_id": "MTV202612209901",
+      "store": "海底捞火锅（南京西路店）",
+      "package_name": "工作日双人畅享套餐",
+      "paid_amount": 188.0,
+      "order_time": "2026-12-20 10:15:00",
+      "fulfillment_date": "2026-12-27 19:22:00",
+      "expiry_date": "2027-01-31",
+      "status": "已核销",
+      "updated_at": "2026-12-27 19:22:00",
+      "notes": "门店扫码完成核销，兑换码 DEMO-1122-3344 已失效"
+    }
+  ],
+  "invoices": [
+    {
+      "invoice_no": "26312000000192837465",
+      "store": "上海老乡鸡餐饮有限公司",
+      "title": "餐饮服务费",
+      "paid_amount": 35.5,
+      "order_time": "2026-12-26 12:08:15",
+      "fulfillment_date": "2026-12-27 09:00:00",
+      "status": "已开票"
+    }
+  ]
+}

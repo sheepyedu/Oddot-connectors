@@ -1,0 +1,59 @@
+{
+  "platform": "xianyu",
+  "mode": "strictly_offline_local_notes",
+  "compliance_note": "Strictly local user-provided notes; zero scraping, zero auto-login, zero auto-reply.",
+  "records": [
+    {
+      "id": "xy-note-001",
+      "type": "quote",
+      "title": "Mac mini M4 16G+256G 自用几乎全新",
+      "category": "数码主机",
+      "tags": ["Mac-mini-M4", "桌面主机"],
+      "price": "3650.00",
+      "condition": "99新 · 盒说全 · 在保",
+      "status": "比价观察中",
+      "description": "同城可面交，原装电源线在，激活时间 2026-08。",
+      "url": "https://www.goofish.com/item?id=example1001",
+      "date": "2026-12-20 15:10:00"
+    },
+    {
+      "id": "xy-note-002",
+      "type": "quote",
+      "title": "Mac mini M4 16G+256G 个人闲置",
+      "category": "数码主机",
+      "tags": ["Mac-mini-M4", "桌面主机"],
+      "price": "3480.00",
+      "condition": "95新 · 轻微划痕",
+      "status": "已询价",
+      "description": "卖家表示包邮不刀，支持验货宝。",
+      "url": "https://www.goofish.com/item?id=example1002",
+      "date": "2026-12-22 10:25:00"
+    },
+    {
+      "id": "xy-note-003",
+      "type": "trade",
+      "title": "Mac mini M4 16G+256G 同城面交成交",
+      "category": "数码主机",
+      "tags": ["Mac-mini-M4", "桌面主机"],
+      "price": "3520.00",
+      "condition": "98新 · 发票齐全",
+      "status": "已买入成交",
+      "counterparty": "本地数码发烧友",
+      "description": "现场测试接口和序列号正常，最终 3520 元成交。",
+      "url": "https://www.goofish.com/item?id=example1003",
+      "date": "2026-12-25 18:00:00"
+    },
+    {
+      "id": "xy-note-004",
+      "type": "listing",
+      "title": "富士 XC 35mm F2 定焦镜头（个人挂单）",
+      "category": "摄影器材",
+      "tags": ["富士镜头"],
+      "price": "1080.00",
+      "condition": "95新 · 镜片无灰无霉",
+      "status": "在售挂单",
+      "description": "附 UV 镜与前后盖，打算升级定焦所以出掉。",
+      "date": "2026-12-27 12:00:00"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "connector": "ctrip-wendao",
+  "mode": "official_readonly_https_api",
+  "portal": "https://www.ctrip.com/wendao/openclaw",
+  "endpoint": "https://wendao-skill-prod.ctrip.com/api/v1/query",
+  "sample_response": {
+    "data": {
+      "answer": "杭州三日休闲行程参考：第一天西湖环线，第二天灵隐与龙井茶园，第三天西溪湿地。",
+      "items": [
+        {
+          "title": "西湖断桥至苏堤步行线",
+          "desc": "建议清晨错峰游览，全程约 4 公里"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "source": "baidu-netdisk-readonly-snapshot",
+  "dir": "/Oddot-ReadOnly",
+  "exported_at": "2026-12-28T12:00:00Z",
+  "list": [
+    {
+      "fs_id": "9012345678001",
+      "path": "/Oddot-ReadOnly/2026年度复盘提纲.md",
+      "server_filename": "2026年度复盘提纲.md",
+      "isdir": 0,
+      "size": 18420,
+      "server_mtime": 1766900000,
+      "summary": "年度项目复盘要点、里程碑统计与下一季度重点计划。"
+    },
+    {
+      "fs_id": "9012345678002",
+      "path": "/Oddot-ReadOnly/产品设计参考",
+      "server_filename": "产品设计参考",
+      "isdir": 1,
+      "size": 0,
+      "server_mtime": 1766850000
+    },
+    {
+      "fs_id": "9012345678003",
+      "path": "/Oddot-ReadOnly/Q4阅读书单.pdf",
+      "server_filename": "Q4阅读书单.pdf",
+      "isdir": 0,
+      "size": 524288,
+      "server_mtime": 1766800000
+    }
+  ]
+}

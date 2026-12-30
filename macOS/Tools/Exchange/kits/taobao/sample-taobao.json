@@ -1,0 +1,63 @@
+{
+  "platform": "taobao",
+  "exporter": "FaustDream/Reflow",
+  "exported_at": "2026-12-28T10:30:00+08:00",
+  "orders": [
+    {
+      "orderId": "246813579024681234",
+      "shopName": "极客外设官方旗舰店",
+      "status": "交易成功",
+      "createTime": "2026-12-18 14:22:10",
+      "logistics": {
+        "company": "顺丰速运",
+        "trackingNo": "SF1608923456789"
+      },
+      "subOrders": [
+        {
+          "subOrderId": "24681357902468123401",
+          "title": "矮轴无线机械键盘 75% 静音茶轴",
+          "skuText": "霜白机身 / 静音茶轴 / 三模",
+          "quantity": 1,
+          "actualPaid": "549.00"
+        },
+        {
+          "subOrderId": "24681357902468123402",
+          "title": "胡桃木人体工学键盘手托",
+          "skuText": "75配列 / 315mm",
+          "quantity": 1,
+          "actualPaid": "79.90"
+        }
+      ]
+    },
+    {
+      "orderId": "246813579024685678",
+      "shopName": "山谷精品咖啡烘焙工坊",
+      "status": "交易成功",
+      "createTime": "2026-12-21 09:05:44",
+      "logistics": {
+        "company": "中通快递",
+        "trackingNo": "ZTO758912340987"
+      },
+      "subOrders": [
+        {
+          "subOrderId": "24681357902468567801",
+          "title": "埃塞俄比亚耶加雪菲手冲咖啡豆 250g",
+          "skuText": "浅度烘焙 / 原豆",
+          "quantity": 2,
+          "actualPaid": "136.00"
+        }
+      ]
+    }
+  ],
+  "refunds": [
+    {
+      "orderId": "246813579024681234",
+      "subOrderId": "24681357902468123402",
+      "refundId": "RF990011223344",
+      "refundAmount": "79.90",
+      "refundStatus": "退款成功",
+      "reason": "尺寸与桌面布局不符，七天无理由退货",
+      "refundTime": "2026-12-22 16:40:00"
+    }
+  ]
+}

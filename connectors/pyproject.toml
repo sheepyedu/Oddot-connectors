@@ -1,0 +1,63 @@
+[project]
+name = "oddot-connectors"
+version = "0.11.0"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.32,<3",
+    "keyring>=25,<27",
+    "google-auth-oauthlib>=1.2,<2",
+    "beautifulsoup4>=4.12,<5",
+    "openpyxl>=3.1.5,<4",
+    "defusedxml>=0.7.1,<1",
+]
+
+[project.scripts]
+oddot-orca = "oddot_connectors.local_agents.__main__:orca"
+oddot-antigravity = "oddot_connectors.local_agents.__main__:antigravity"
+oddot-claude = "oddot_connectors.local_agents.__main__:claude"
+oddot-codex = "oddot_connectors.codex.__main__:main"
+oddot-tencent-meeting = "oddot_connectors.tencent_meeting.__main__:main"
+oddot-whatsapp = "oddot_connectors.whatsapp.__main__:main"
+oddot-zoom = "oddot_connectors.zoom.__main__:main"
+oddot-x = "oddot_connectors.x.__main__:main"
+oddot-github = "oddot_connectors.github.__main__:main"
+oddot-browser = "oddot_connectors.browser.__main__:main"
+oddot-messages = "oddot_connectors.messages.__main__:main"
+oddot-feishu = "oddot_connectors.feishu.__main__:main"
+oddot-connect = "oddot_connectors.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["oddot_connectors*"]
+
+[tool.pytest.ini_options]
+# The console entry point must also see the repository-local migration tools.
+pythonpath = ["."]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.10","trustme>=1.2"]
+
+[tool.setuptools.package-data]
+"oddot_connectors.local_agents" = ["*.md"]
+"oddot_connectors.codex" = ["*.md"]
+"oddot_connectors.feishu" = ["package*.json", "*.md", "*.swift"]
+
+"oddot_connectors.messages" = ["*.swift", "*.md"]
+
+"oddot_connectors.browser" = ["*.swift", "*.md"]
+
+"oddot_connectors.mac" = ["*.swift", "*.md"]
+
+"oddot_connectors.github" = ["*.md"]
+
+"oddot_connectors.x" = ["*.md","extension/*.js","extension/manifest.json"]
+
+"oddot_connectors.zoom" = ["*.md"]
+
+"oddot_connectors.whatsapp" = ["*.md","*.swift"]
+
+"oddot_connectors.tencent_meeting" = ["*.md"]
+"oddot_connectors.oddot" = ["*.swift"]

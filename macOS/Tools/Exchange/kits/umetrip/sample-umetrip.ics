@@ -1,0 +1,30 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Umetrip//Oddot Sample Calendar//CN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:umetrip-sample-ca1234-20261231@umetrip.com
+DTSTART;TZID=Asia/Shanghai:20261231T083000
+DTEND;TZID=Asia/Shanghai:20261231T105000
+SUMMARY:CA1234 北京首都T3 -> 上海虹桥T2
+LOCATION:北京首都国际机场T3航站楼
+DESCRIPTION:航旅纵横日历导出示例\n航班号: CA1234\n出发机场: 北京首都(PEK) T3\n到达机场:
+  上海虹桥(SHA) T2\n出发航站楼: T3
+END:VEVENT
+BEGIN:VEVENT
+UID:umetrip-sample-ca1234-dup@umetrip.com
+DTSTART;TZID=Asia/Shanghai:20261231T083000
+DTEND;TZID=Asia/Shanghai:20261231T105000
+SUMMARY:CA1234 北京首都 -> 上海虹桥
+LOCATION:北京首都T3
+DESCRIPTION:重复导出示例（导入时按 CA1234 + PEK + 2026-12-31 自动去重）
+END:VEVENT
+BEGIN:VEVENT
+UID:umetrip-sample-mu5101-20270103@umetrip.com
+DTSTART;TZID=Asia/Shanghai:20270103T140000
+DTEND;TZID=Asia/Shanghai:20270103T161500
+SUMMARY:MU5101 上海虹桥T2 -> 北京首都T2
+LOCATION:上海虹桥国际机场T2航站楼
+DESCRIPTION:出发机场: 上海虹桥(SHA) T2\n到达机场: 北京首都(PEK) T2\n出发航站楼: T2
+END:VEVENT
+END:VCALENDAR

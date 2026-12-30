@@ -1,0 +1,63 @@
+{
+  "paging": {
+    "totals": 3,
+    "is_end": true
+  },
+  "items": [
+    {
+      "id": "ans_882001",
+      "type": "answer",
+      "collection_title": "系统架构与工程实践",
+      "is_public": true,
+      "created_time": "2026-12-18T14:30:00+08:00",
+      "target": {
+        "id": "882001",
+        "type": "answer",
+        "question": {
+          "title": "设计本地优先（Local-First）AI 助手时最容易踩哪些安全坑？"
+        },
+        "author": {
+          "name": "分布式笔记"
+        },
+        "excerpt": "核心在于三点：严格区分只读查询与写操作门禁、禁止对不可信端点自动跟随重定向、以及本地文件解析默认拒绝软链接与体积炸弹。",
+        "url": "https://www.zhihu.com/question/66000001/answer/882001"
+      }
+    },
+    {
+      "id": "art_551020",
+      "type": "article",
+      "collection_title": "系统架构与工程实践",
+      "is_public": true,
+      "created_time": "2026-12-22T09:45:00+08:00",
+      "target": {
+        "id": "551020",
+        "type": "article",
+        "title": "Streamable HTTP MCP 协议实践笔记",
+        "author": {
+          "name": "工程手记"
+        },
+        "excerpt": "总结了 Mcp-Session-Id 会话保持、SSE 与 JSON 双响应解析以及工具摘要防投毒校验的落地方式。",
+        "url": "https://zhuanlan.zhihu.com/p/551020"
+      }
+    },
+    {
+      "id": "ans_990311",
+      "type": "answer",
+      "collection_title": "个人知识管理",
+      "is_public": true,
+      "created_time": "2026-12-26T20:15:00+08:00",
+      "target": {
+        "id": "990311",
+        "type": "answer",
+        "question": {
+          "title": "如何把碎片笔记、会议纪要和收藏夹整理成可检索的个人记忆库？"
+        },
+        "author": {
+          "name": "知识工作流观察"
+        },
+        "excerpt": "不要追求一次完美分类，先保证稳定导出、幂等去重与原始时间戳保留，再通过语义检索按任务场景聚合。",
+        "url": "https://www.zhihu.com/question/66000002/answer/990311"
+      }
+    }
+  ]
+}

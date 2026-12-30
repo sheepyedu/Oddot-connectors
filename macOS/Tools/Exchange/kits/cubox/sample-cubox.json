@@ -1,0 +1,37 @@
+{
+  "bookmarks": [
+    {
+      "id": "cbx_demo_001",
+      "title": "如何建立高质量的个人数字档案",
+      "url": "https://example.org/articles/personal-archive",
+      "folder": "知识管理",
+      "tags": [
+        "效率",
+        "归档"
+      ],
+      "description": "从开放格式、本地备份与定期复盘三个维度介绍长期知识沉淀方法。",
+      "highlights": [
+        {
+          "text": "优先选择纯文本、Markdown 或标准 JSON 作为长期归档格式。",
+          "note": "便于本地跨工具检索"
+        }
+      ],
+      "updateTime": "2026-12-27T20:15:00+08:00"
+    },
+    {
+      "id": "cbx_demo_002",
+      "title": "SQLite FTS5 全文检索最佳实践",
+      "url": "https://example.org/articles/sqlite-fts5",
+      "folder": "技术阅读",
+      "tags": [
+        "SQLite",
+        "检索"
+      ],
+      "description": "介绍单文件本地数据库下的索引构建与中文分词策略。",
+      "highlights": [
+        "本地优先架构可显著降低云端依赖与数据外泄面。"
+      ],
+      "updateTime": "2026-12-28T11:40:00+08:00"
+    }
+  ]
+}

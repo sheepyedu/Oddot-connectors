@@ -1,0 +1,45 @@
+{
+  "source": "flyai-cli",
+  "exported_at": "2026-12-29T09:30:00+08:00",
+  "read_only": true,
+  "flights": [
+    {
+      "id": "flt_mu5101_20270115",
+      "flight_no": "MU5101",
+      "airline": "中国东方航空",
+      "dep_city": "上海虹桥",
+      "arr_city": "北京首都",
+      "date": "2027-01-15",
+      "price": 680,
+      "currency": "CNY",
+      "cancellation_terms": "起飞前 24 小时免费改期一次，退票按舱位扣 10% 手续费",
+      "jump_url": "https://www.fliggy.com/flight/sample-mu5101"
+    }
+  ],
+  "hotels": [
+    {
+      "id": "htl_hz_xihu_01",
+      "hotel_name": "杭州西湖湖滨示例酒店",
+      "room_type": "尊享大床房（含双早）",
+      "city": "杭州",
+      "check_in": "2027-01-16",
+      "check_out": "2027-01-17",
+      "price": 899,
+      "currency": "CNY",
+      "cancellation_terms": "入住前 1 天 18:00 前可免费取消",
+      "jump_url": "https://www.fliggy.com/hotel/sample-xihu-01"
+    }
+  ],
+  "attractions": [
+    {
+      "id": "att_westlake_boat",
+      "attraction_name": "西湖游船联票",
+      "city": "杭州",
+      "visit_date": "2027-01-16",
+      "price": 70,
+      "currency": "CNY",
+      "cancellation_terms": "未使用随时可退，已核销不可退",
+      "jump_url": "https://www.fliggy.com/ticket/sample-westlake-boat"
+    }
+  ]
+}

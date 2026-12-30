@@ -1,0 +1,18 @@
+{
+  "connector": "hellobike-hitch",
+  "mode": "official_remote_mcp",
+  "portal": "https://hellohitchapi.hellobike.com",
+  "endpoint": "https://hellohitchapi.hellobike.com/ai-openplatform/mcp",
+  "sample_tools": [
+    {
+      "name": "query_hitch_routes",
+      "risk": "read",
+      "description": "查询同城与跨城顺风车参考车费与路线"
+    },
+    {
+      "name": "publish_hitch_trip",
+      "risk": "write",
+      "description": "发布顺风车行程预约（执行前强制确认）"
+    }
+  ]
+}

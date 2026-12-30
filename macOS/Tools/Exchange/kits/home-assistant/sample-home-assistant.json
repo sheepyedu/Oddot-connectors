@@ -1,0 +1,25 @@
+[
+  {
+    "entity_id": "sensor.living_room_temperature",
+    "state": "22.6",
+    "attributes": {
+      "friendly_name": "客厅温度",
+      "unit_of_measurement": "°C"
+    }
+  },
+  {
+    "entity_id": "sensor.living_room_humidity",
+    "state": "48",
+    "attributes": {
+      "friendly_name": "客厅湿度",
+      "unit_of_measurement": "%"
+    }
+  },
+  {
+    "entity_id": "light.study_desk_lamp",
+    "state": "on",
+    "attributes": {
+      "friendly_name": "书房台灯"
+    }
+  }
+]

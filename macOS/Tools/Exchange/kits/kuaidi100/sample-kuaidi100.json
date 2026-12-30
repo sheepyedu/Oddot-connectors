@@ -1,0 +1,19 @@
+{
+  "connector": "kuaidi100",
+  "mode": "official_remote_mcp_and_local_sms_parser",
+  "portal": "https://api.kuaidi100.com",
+  "endpoint": "https://api.kuaidi100.com/mcp/streamable",
+  "sample_parcel_sms": "【菜鸟驿站】您的顺丰包裹（运单号SF123456789012）已到达示例花园东门菜鸟驿站，凭取件码 3-2-1048 领取。",
+  "sample_tools": [
+    {
+      "name": "query_trace",
+      "risk": "read",
+      "description": "按快递公司与运单号实时查询物流轨迹"
+    },
+    {
+      "name": "parse_parcel_sms",
+      "risk": "read",
+      "description": "纯本地离线解析快递取件码与驿站地址"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "format": "oddot.connector.v2",
+  "schema_version": 2,
+  "id": "github-mcp-remote",
+  "version": "1.0.0",
+  "name": "GitHub 远程 MCP",
+  "name_en": "GitHub Remote MCP",
+  "scope": "按只读权限检索 GitHub 仓库、Issue 与 PR 动态",
+  "scope_en": "Query GitHub repositories, issues, and pull requests via remote MCP",
+  "author": {
+    "name": "Oddot Community Examples",
+    "url": "https://github.com/sheepyedu/Oddot-connectors",
+    "github": "sheepyedu"
+  },
+  "homepage": "https://github.com/github/github-mcp-server",
+  "repository": "https://github.com/sheepyedu/Oddot-connectors",
+  "license": "MIT",
+  "category": "office",
+  "declared_tier": "community",
+  "keywords": ["github", "mcp", "issues", "pull-requests", "code"],
+  "estimated_clicks": 2,
+  "quick_steps": [
+    {
+      "title_zh": "创建只读访问令牌",
+      "title_en": "Create Read-Only Access Token",
+      "detail_zh": "前往 GitHub 令牌设置页面，生成一个仅包含只读权限的个人访问令牌。",
+      "detail_en": "Open GitHub token settings and create a minimal read-only personal access token.",
+      "action_url": "https://github.com/settings/personal-access-tokens/new",
+      "action_label_zh": "打开 GitHub 令牌页面",
+      "action_label_en": "Open GitHub Token Settings"
+    },
+    {
+      "title_zh": "粘贴并完成连接",
+      "title_en": "Paste & Connect",
+      "detail_zh": "将访问令牌粘贴到 Oddot（支持智能粘贴识别），凭据仅存于本机钥匙串。",
+      "detail_en": "Paste your access token into Oddot (smart paste supported). Credentials remain in macOS Keychain."
+    }
+  ],
+  "hot_update": {
+    "channel": "catalog",
+    "min_app_version": "0.11.0"
+  },
+  "icons": {
+    "light": "assets/icon-light.svg",
+    "dark": "assets/icon-dark.svg",
+    "symbol": "chevron.left.forwardslash.chevron.right",
+    "accent_hex": "#24292F",
+    "app_bundle_ids": ["com.github.GitHubClient"]
+  },
+  "guides": {
+    "human_zh": "README.md",
+    "human_en": "README-en.md",
+    "agent_zh": "AGENT.md",
+    "agent_en": "AGENT.md",
+    "skill": "SKILL.md",
+    "quick_html_zh": "guide.html",
+    "quick_html_en": "guide-en.html"
+  },
+  "runtime": {
+    "type": "remote_mcp",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "transport": "streamable-http",
+    "auth": {
+      "type": "bearer",
+      "secret_field": "github_pat"
+    },
+    "disable_sampling": true,
+    "cache_ttl_s": 300,
+    "default_args": {}
+  },
+  "user_config": [
+    {
+      "key": "github_pat",
+      "type": "secret",
+      "label_zh": "GitHub 访问令牌 (PAT)",
+      "label_en": "GitHub Personal Access Token",
+      "placeholder_zh": "粘贴令牌或整段 mcpServers JSON",
+      "placeholder_en": "Paste PAT or full mcpServers JSON",
+      "help_zh": "建议使用最小只读权限的 Fine-Grained PAT，仅加密存于本机钥匙串。",
+      "help_en": "Use a minimal read-only fine-grained PAT. Stored exclusively in macOS Keychain.",
+      "required": true,
+      "portal_url": "https://github.com/settings/personal-access-tokens/new",
+      "portal_label_zh": "创建 GitHub 令牌",
+      "portal_label_en": "Create GitHub Token",
+      "smart_paste": true
+    },
+    {
+      "key": "default_org",
+      "type": "text",
+      "label_zh": "默认组织或用户名（可选）",
+      "label_en": "Default Org or Username (Optional)",
+      "placeholder_zh": "例如：octocat",
+      "placeholder_en": "e.g. octocat",
+      "required": false
+    }
+  ],
+  "permissions": {
+    "network_domains": ["api.githubcopilot.com"],
+    "local_network": false,
+    "filesystem": [],
+    "clipboard": false,
+    "macos_tcc": [],
+    "process_exec": false,
+    "write_tools": false,
+    "redaction": ["secrets"]
+  }
+}

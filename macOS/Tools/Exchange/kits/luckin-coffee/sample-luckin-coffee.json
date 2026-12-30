@@ -1,0 +1,19 @@
+{
+  "connector": "luckin-coffee",
+  "mode": "official_remote_mcp",
+  "portal": "https://open.lkcoffee.com/mcp",
+  "endpoint": "https://gwmcp.lkcoffee.com/order/user/mcp",
+  "notes": "Store pickup only (no delivery). Credential expires approximately every 30 days. Sampling disabled automatically.",
+  "sample_tools": [
+    {
+      "name": "search_pickup_stores",
+      "risk": "read",
+      "description": "查询附近支持自提的瑞幸门店"
+    },
+    {
+      "name": "place_pickup_order",
+      "risk": "write",
+      "description": "提交到店自提饮品订单（执行前强制确认）"
+    }
+  ]
+}

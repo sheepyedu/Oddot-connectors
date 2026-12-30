@@ -595,7 +595,7 @@ def test_feishu_workspace_local_lark_cli_dedup_across_tenants(tmp_path):
         a1.feishu_workspace_sync(cs, "", str(sym))
 
 
-def test_feishu_workspace_openapi_readonly_and_errors():
+def test_feishu_workspace_openapi_readonly_and_errors(monkeypatch):
     seen_requests = []
 
     def mock_feishu(uri, headers, body=None, method=None):
@@ -687,6 +687,12 @@ def test_feishu_workspace_openapi_readonly_and_errors():
         cs, "u_feishu_readonly_tok", "tenant=corp_x|calendar,tasks,docs", transport_raw=mock_feishu
     )
     assert len(rows) == 3
+    assert all("正文路线图" not in row[4] for row in rows)
+    from oddot_connectors import media
+    monkeypatch.setattr(media, "installed", lambda: {"document"})
+    rows = a1.feishu_workspace_sync(
+        cs, "u_feishu_readonly_tok", "tenant=corp_x|calendar,tasks,docs,bodies", transport_raw=mock_feishu
+    )
     assert any("正文路线图" in row[4] for row in rows)
     keys = {r[0] for r in rows}
     assert keys == {

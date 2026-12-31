@@ -12,11 +12,11 @@ Connect direct and group chats. New accounts use Feishu CLI by default, without 
 
 4. In Oddot, confirm the account and wait for chats to load. To switch an existing connection, use the original app and user. Add a separate account for any other identity.
 
-5. In Oddot, only for manual Browser OAuth, create a custom Feishu app, register `http://127.0.0.1:56330/feishu/callback`, supply its App ID and App Secret, then authorize in the browser.
+5. In Oddot, only for manual Browser OAuth, create a custom Feishu app, register `http://127.0.0.1:56330/feishu/callback`, supply its App ID and App Secret, then click Authorize in browser.
 
 ![Optional manual browser setup](../../GuideImages/feishu/authorize.png)
 
-6. In Oddot, search by chat or contact, choose conversations, confirm the account and organization and remove unavailable chats.
+6. In Oddot, search by chat or contact, select conversations, confirm the account and organization and remove unavailable chats.
 
 ![Select Feishu chats](../../GuideImages/feishu/chats.png)
 

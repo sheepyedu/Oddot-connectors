@@ -34,6 +34,11 @@ def install_cli(binary):
 
 
 def auth(action):
+    # A linked profile may be shared by other desktop tools. Legacy commands
+    # must never replace its grants or revoke the user's external login.
+    from . import global_cli
+    if (DEFAULT_HOME / global_cli.BINDING).exists():
+        raise Problem("feishu_cli_setup_required")
     cli = OfficialCLI()
     if not Path(cli.cli[0]).is_file():
         raise Problem("install_cli_first")

@@ -25,6 +25,12 @@ RANGES = {
     "x",
 }
 CLOUD = {"notion", "gmail", "zoom", "imap"}
+FEISHU_CLI_OPERATIONS = {
+    "feishu_cli_status",
+    "feishu_cli_install",
+    "feishu_cli_connect",
+    "feishu_cli_disconnect",
+}
 
 
 def check(ok, code="invalid_selection"):
@@ -50,6 +56,7 @@ def settings(source):
 
 
 def social(source, token, appid):
+    folder = ROOT / source
     if source == "github":
         from ..github import GitHubConnector
         from ..github.api import UserTokenHTTP
@@ -59,34 +66,42 @@ def social(source, token, appid):
             settings(source).get("uid", identity["id"]) == identity["id"],
             "account_changed",
         )
+        folder.mkdir(parents=True, mode=0o700, exist_ok=True)
+        auth.save(source, "default", {"token": token, "app": appid})
+        (folder / "use-token").touch(mode=0o600)
     else:
+        from ..feishu.oauth import binding_lock, commit_token
         from ..feishu.transport import UserTokenHTTP
 
         check(appid.startswith("cli_"), "invalid_app")
         app, uid, _ = UserTokenHTTP(appid, lambda: token).identity()
-        cfg = settings(source)
-        check(
-            cfg.get("user", uid) == uid and cfg.get("app", app) == app,
-            "account_changed",
-        )
-    folder = ROOT / source
-    folder.mkdir(parents=True, mode=0o700, exist_ok=True)
-    with social_lock(source, authorized=True):
-        auth.save(source, "default", {"token": token, "app": appid})
-        (folder / "use-token").touch(mode=0o600)
+        with binding_lock(folder):
+            cfg = settings(source)
+            check(
+                cfg.get("user", uid) == uid and cfg.get("app", app) == app,
+                "account_changed",
+            )
+            commit_token(folder, {"token": token, "app": appid}, uid=uid)
 
 
-@contextlib.contextmanager
-def social_lock(source, *, authorized=False):
-    if source != "feishu":
-        yield
+def disconnect_feishu():
+    """The caller holds setup.lock. Only remove the active local binding."""
+    home = ROOT / "feishu"
+    if not (home / "use-token").exists() and any(
+        (home / name).exists()
+        for name in ("global-cli.json", "cli-disconnected", "settings.json")
+    ):
+        from ..feishu import cli_setup
+
+        cli_setup.disconnect(home)
         return
-    from ..feishu.oauth import clear_failure, credential_lock
+    from ..feishu.oauth import binding_lock, clear_failure
 
-    folder = ROOT / source
-    with credential_lock(folder):
-        yield
-        clear_failure(folder, authorized=authorized)
+    with binding_lock(home):
+        auth.disconnect("feishu", "default")
+        # Do not silently fall back to an unrelated CLI login.
+        (home / "use-token").touch(mode=0o600)
+        clear_failure(home)
 
 
 def reauthorize_feishu():
@@ -244,10 +259,17 @@ def inventory(s):
         and bool(cfg.get("user"))
     )
     dynamic = cfg.get("all", False) or cfg.get("scope") == "all" or keys == ["*"] or legacy_feishu_all
+    unavailable = 0
     if dynamic:
         keys = sorted(ids - set(cfg.get("exclude", [])))
+    elif s == "feishu":
+        # Leaving a group must not make the remaining selection uneditable.
+        # Wait for explicit Apply before retiring any saved IDs.
+        unavailable = len(set(keys) - ids)
+        keys = [key for key in keys if key in ids]
     check(set(keys) <= ids, "missing_scope")
     return {
+        **({"unavailableCount": unavailable} if unavailable else {}),
         "rows": rows,
         "selected": keys,
         "account": who,
@@ -314,7 +336,11 @@ def apply(s, d):
         source = READERS[s]()
     check(not (ROOT / s / "paused").exists(), "paused")
     # If the saved list is unchanged, avoid pruning the cache for a simple refresh.
-    if set(keys) != set(snapshot["selected"]) or snapshot["dynamic"]:
+    if (
+        set(keys) != set(snapshot["selected"])
+        or snapshot["dynamic"]
+        or snapshot.get("unavailableCount")
+    ):
         source.bind(
             include=keys, exclude=cfg.get("exclude", []) if s == "browser" else []
         )
@@ -390,24 +416,30 @@ class _RecordingFolderStore(Store):
         return digest(identity)
 
 
-def handle(d):
+def handle(d, progress=None):
     s = d["source"]
     check(not accounts.active or accounts.provider == s, "invalid_request")
     op = d["operation"]
+    if s == "feishu" and op in FEISHU_CLI_OPERATIONS:
+        from ..feishu import cli_setup
+
+        return cli_setup.handle(d, ROOT / "feishu", progress)
     if op == "inventory" and s in RANGES:
         return inventory(s)
     if op == "apply" and s in RANGES:
         return apply(s, d)
-    if op == "disconnect" and s in CLOUD | {"feishu", "github"}:
-        with social_lock(s):
-            auth.disconnect(s, "default")
-            if s in {"feishu", "github"}:
-                # Don't silently fall back to another CLI identity after token removal.
-                (ROOT / s / "use-token").touch(mode=0o600)
+    if op == "disconnect" and s == "feishu":
+        disconnect_feishu()
         return {}
-    if op == "cli" and s in {"feishu", "github"}:
-        with social_lock(s):
-            (ROOT / s / "use-token").unlink(missing_ok=True)
+    if op == "disconnect" and s in CLOUD | {"github"}:
+        auth.disconnect(s, "default")
+        if s == "github":
+            (ROOT / s / "use-token").touch(mode=0o600)
+        return {}
+    if op == "cli" and s == "feishu":
+        raise RuntimeError("feishu_cli_setup_required")
+    if op == "cli" and s == "github":
+        (ROOT / s / "use-token").unlink(missing_ok=True)
         return {}
     if op == "token" and s in {"feishu", "github", "notion"}:
         token = d["secret"].strip()
@@ -504,19 +536,36 @@ def handle(d):
 
 
 def main():
+    output = sys.stdout
+    cli_errors = set()
+
+    def progress(event):
+        # Only the CLI adapter emits typed progress. Reserve "ok" for the final
+        # receipt and keep all provider stdout/stderr on the private streams.
+        check(isinstance(event, dict) and "ok" not in event, "invalid_request")
+        print(json.dumps(event), file=output, flush=True)
+
     try:
         d = json.loads(sys.stdin.buffer.read(2097153))
         check(
             d.get("source") in RANGES | CLOUD | {"tencent-meeting"}, "invalid_request"
         )
         ROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with (
-            (ROOT / "setup.lock").open("a") as f,
-            contextlib.redirect_stdout(io.StringIO()),
-            contextlib.redirect_stderr(io.StringIO()),
-        ):
-            fcntl.flock(f, fcntl.LOCK_NB | fcntl.LOCK_EX)
-            data = handle(d)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            if d.get("source") == "feishu" and d.get("operation") in FEISHU_CLI_OPERATIONS:
+                # An interactive CLI flow can wait for a browser. Its adapter
+                # takes setup.lock only while committing the verified binding.
+                from ..feishu import cli_setup
+
+                cli_errors.update(cli_setup.PUBLIC_ERRORS)
+                data = handle(d, progress)
+            else:
+                with (ROOT / "setup.lock").open("a") as f:
+                    try:
+                        fcntl.flock(f, fcntl.LOCK_NB | fcntl.LOCK_EX)
+                    except BlockingIOError:
+                        raise RuntimeError("sync_busy") from None
+                    data = handle(d)
         result = dict(ok=True, **data)
     except Exception as exc:  # noqa: BLE001 - never expose provider errors or tokens on this boundary
         allowed = {
@@ -544,6 +593,7 @@ def main():
             "feishu_oauth_code_invalid",
             "feishu_token_error",
             "feishu_browser",
+            "feishu_cli_setup_required",
             "port_busy",
             "folder",
             "missing_scope",
@@ -596,7 +646,7 @@ def main():
             "reader_signature_invalid",
             "unknown_job",
         }
-        code = str(exc) if str(exc) in allowed else type(exc).__name__
+        code = str(exc) if str(exc) in allowed | cli_errors else type(exc).__name__
         result = {"ok": False, "error": code}
-    print(json.dumps(result))
+    print(json.dumps(result), flush=True)
     return int(not result["ok"])

@@ -331,8 +331,9 @@ def test_verified_time_set_only_for_confirmed_account(profile, monkeypatch):
     onboarding.social("feishu", "manual", "cli_fixture")
     assert begin <= json.loads(stamp.read_bytes())["time"] <= time.time()
     assert json.loads(status.read_bytes()) == {"errors": ["messages:unsupported_scope"]}
-    onboarding.handle({"source": "feishu", "operation": "cli"})
-    assert not stamp.exists()
+    with pytest.raises(RuntimeError, match="^feishu_cli_setup_required$"):
+        onboarding.handle({"source": "feishu", "operation": "cli"})
+    assert stamp.exists() and (home / "use-token").exists()
 
 
 def test_inventory_failure_blocks_bad_grant_without_claiming_a_sync(

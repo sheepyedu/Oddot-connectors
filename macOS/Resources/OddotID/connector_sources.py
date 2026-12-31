@@ -10183,7 +10183,7 @@ def _bind_cs_adapter(fn):
 # Pure Python 3.12 closure factories (zero exec(), zero circular imports).
 # Bundled modules: 11
 
-# --- Staged Adapter: batch_a1_personal_office.py (sha256:7762f331f2f8eb97) ---
+# --- Staged Adapter: batch_a1_personal_office.py (sha256:21055f8fa0050b43) ---
 def _load_batch_a1_personal_office():
     """Staged Batch A1 personal & office Oddot adapters (pure Python 3.12 stdlib only).
 
@@ -12886,7 +12886,7 @@ Must import cleanly under ``python3.12 -I -S -B`` with zero third-party dependen
         return value
 
 
-    def _feishu_read_content(cs, get, kind, ident, metadata, skipped, *, images=None):
+    def _feishu_read_content(cs, get, kind, ident, metadata, skipped, *, images=None, read_body=True):
         """Follow only typed, selected API resources. Never dereference a returned URL."""
         ident = _feishu_id(cs, ident)
 
@@ -12905,7 +12905,7 @@ Must import cleanly under ``python3.12 -I -S -B`` with zero third-party dependen
             if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", token):
                 return ""
             path = f"/docx/v1/documents/{token}"
-            text = _feishu_text(optional(path + "/raw_content").get("content"))
+            text = _feishu_text(optional(path + "/raw_content").get("content")) if read_body else ""
             if images is None:
                 return text
             blocks = optional(path + "/blocks", {"page_size": 100})
@@ -13182,9 +13182,12 @@ Must import cleanly under ``python3.12 -I -S -B`` with zero third-party dependen
                             if f"{kind}={ident}" in modules:
                                 continue
                             images = [] if "images" in modules else None
-                            if expand_bodies and kind in ("docx", "wiki") and ident and not doc.get("deleted") and not doc.get("private"):
+                            # Images and document bodies are separate opt-ins. A
+                            # request for blocks must not authorize raw_content.
+                            if (expand_bodies or images is not None) and kind in ("docx", "wiki") and ident and not doc.get("deleted") and not doc.get("private"):
                                 try:
-                                    _, doc = _feishu_read_content(cs, get_detail, kind, ident, doc, partial, images=images)
+                                    _, doc = _feishu_read_content(cs, get_detail, kind, ident, doc, partial,
+                                                                  images=images, read_body=expand_bodies)
                                 except _FeishuScopeDenied:
                                     partial.add("wiki")
                                 except _failure_cls(cs) as exc:

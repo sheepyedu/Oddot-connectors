@@ -105,6 +105,7 @@ LOCATORS = {
         "resource_type",
         "file_name",
         "account_dir",
+        "revision",
     },
     # This is the opaque document block ID, never the bearer credential.
     "feishu_drive_media": {"token", "api_base"},
@@ -237,6 +238,7 @@ def enqueue(
     scope_key="",
     data_home=None,
     db=None,
+    retry_denied=False,
 ):
     """Schedule a pointer and return only its identity and state, never its content."""
     source = media.canonical_source(source)
@@ -253,9 +255,62 @@ def enqueue(
             (job_id, scope_key),
         ).fetchone()
         if current:
+            if retry_denied and current[0] in ("denied", "failed"):
+                conn.execute(
+                    """UPDATE jobs SET status='pending',attempts=0,retry_at=0,
+                       started_at=NULL,finished_at=NULL,error=NULL WHERE job_id=?""",
+                    (job_id,),
+                )
+                return {"job_id": job_id, "status": "pending", "pack": pack}
             return {"job_id": job_id, "status": current[0], "pack": pack}
-        # Fence any obsolete claim and discard only its unpublished revision.
-        # A published row remains visible until an atomic replacement or revocation.
+        # Upgrading the locator format alone must not retire usable evidence.
+        # Only the exact previous job for an unedited parent is eligible. A
+        # matching completion time ties this job to its published result (a
+        # replacement job may otherwise be accompanied by an older result).
+        if (
+            locator["kind"] == "feishu_im"
+            and type(locator.get("revision")) is int
+            and locator["revision"] == message_time_ms > 0
+            and scope_key
+            and scope_key == locator.get("chat_id")
+        ):
+            legacy = _locator(
+                source, {k: v for k, v in locator.items() if k != "revision"}
+            )
+            old_id = _hash(f"{source}\0{source_ref}\0{pack}\0{_hash(legacy)}")[:32]
+            upgraded = conn.execute(
+                """UPDATE jobs SET job_id=?,locator_json=?
+                   WHERE job_id=? AND locator_json=? AND status='done' AND error IS NULL
+                     AND source=? AND source_ref=? AND pack=? AND scope_key=?
+                     AND message_time_ms=? AND media_kind=? AND mine IS ? AND direct_key IS ?
+                     AND EXISTS (SELECT 1 FROM results r
+                         WHERE r.source=jobs.source AND r.source_ref=jobs.source_ref
+                           AND r.pack=jobs.pack AND r.scope_key=jobs.scope_key
+                           AND r.message_time_ms=jobs.message_time_ms AND r.media_kind=jobs.media_kind
+                           AND r.created_at=jobs.finished_at AND r.committed_batch_id IS NOT NULL)
+                     AND NOT EXISTS (SELECT 1 FROM staged_results s
+                         WHERE s.source=jobs.source AND s.source_ref=jobs.source_ref AND s.pack=jobs.pack)""",
+                (
+                    job_id,
+                    encoded,
+                    old_id,
+                    legacy,
+                    source,
+                    source_ref,
+                    pack,
+                    scope_key,
+                    message_time_ms,
+                    media_kind,
+                    mine,
+                    direct_key,
+                ),
+            ).rowcount
+            if upgraded:
+                return {"job_id": job_id, "status": "done", "pack": pack}
+        # A new IM attachment can have the same message ID and creation time.
+        # Revoke the old evidence even if its replacement later fails.
+        if media.provider(source) == "feishu":
+            _invalidate(conn, source, source_ref, pack)
         for table in ("jobs", "staged_results"):
             conn.execute(
                 f"DELETE FROM {table} WHERE source=? AND source_ref=? AND pack=?",
@@ -293,7 +348,8 @@ def enqueue(
 def get_committed_text(source, source_ref, pack=None, data_home=None):
     """Explicit transient display only. Do not create a store or read staged rows."""
     source = media.canonical_source(source)
-    if not media.multimodal_enabled(source, data_home):
+    granted = media.authorized_packs(source, data_home)
+    if not granted:
         return None
     path = queue_path(data_home)
     for suffix in ("", "-wal", "-shm", "-journal"):
@@ -312,12 +368,16 @@ def get_committed_text(source, source_ref, pack=None, data_home=None):
         db.execute("PRAGMA query_only=ON")
         rows = db.execute(
             """
-            SELECT extracted_text FROM results WHERE source=? AND source_ref=?
-            AND committed_batch_id IS NOT NULL AND (? IS NULL OR pack=?) ORDER BY pack
+            SELECT pack,extracted_text FROM results WHERE source=? AND source_ref=?
+            AND committed_batch_id IS NOT NULL AND (? IS NULL OR pack=?)
+            AND (source<>'feishu-workspace' OR NOT EXISTS (
+                SELECT 1 FROM jobs j WHERE j.source=results.source AND j.source_ref=results.source_ref
+                AND j.pack=results.pack AND j.status<>'done'))
+            ORDER BY pack
         """,
             (source, source_ref, pack, pack),
         )
-        return "\n".join(text for (text,) in rows) or None
+        return "\n".join(text for op, text in rows if op in granted) or None
 
 
 def _meta(db, key, value):
@@ -332,9 +392,26 @@ def _bump(db, source):
     )
 
 
+def _invalidate(db, source, source_ref, pack):
+    if db.execute(
+        """DELETE FROM results WHERE source=? AND source_ref=? AND pack=?
+           AND committed_batch_id IS NOT NULL""",
+        (source, source_ref, pack),
+    ).rowcount:
+        _bump(db, source)
+
+
 def _status(db):
     packs = {
-        p: {"pending": 0, "processing": 0, "done": 0, "failed": 0} for p in PACK_KINDS
+        p: {
+            "pending": 0,
+            "processing": 0,
+            "done": 0,
+            "failed": 0,
+            "denied": 0,
+            "skipped": 0,
+        }
+        for p in PACK_KINDS
     }
     for pack, state, count in db.execute(
         "SELECT pack,status,count(*) FROM jobs GROUP BY pack,status"
@@ -363,8 +440,47 @@ def status(data_home=None):
         return _status(db)
 
 
+def _discard_inactive_drafts(db, data_home):
+    """Do not publish work if access was withdrawn after extraction."""
+    for source, pack in db.execute("""
+        SELECT source,pack FROM staged_results
+        UNION SELECT source,pack FROM results WHERE committed_batch_id IS NULL
+    """).fetchall():
+        if media.provider(source) not in ("feishu", "feishu-workspace"):
+            continue
+        if pack in media.authorized_packs(source, data_home):
+            continue
+        # Older stores may have no job for an unpublished result. Preserve
+        # those migrations only while the source itself remains usable.
+        backed = (
+            """ AND EXISTS (SELECT 1 FROM jobs j WHERE j.source=?
+            AND j.pack=? AND j.source_ref={table}.source_ref)"""
+            if media.usage_enabled(source, data_home)
+            else ""
+        )
+        args = (source, pack)
+        db.execute(
+            """
+            UPDATE jobs SET status='skipped',error=NULL,started_at=NULL,finished_at=NULL,retry_at=0
+            WHERE source=? AND pack=? AND source_ref IN (
+                SELECT source_ref FROM staged_results WHERE source=? AND pack=?
+                UNION SELECT source_ref FROM results WHERE source=? AND pack=? AND committed_batch_id IS NULL)
+        """,
+            args * 3,
+        )
+        for table in ("staged_results", "results"):
+            where = " AND committed_batch_id IS NULL" if table == "results" else ""
+            db.execute(
+                f"DELETE FROM {table} WHERE source=? AND pack=?"
+                + where
+                + backed.format(table=table),
+                args * (2 if backed else 1),
+            )
+
+
 def commit_batch(data_home=None):
     with closing(connect(data_home)) as db, _write(db):
+        _discard_inactive_drafts(db, data_home)
         row = db.execute("SELECT value FROM meta WHERE key='last_batch_id'").fetchone()
         batch = int(row[0]) if row else 0
         now = _now()
@@ -411,7 +527,7 @@ def clear_source(source, data_home=None):
         }
 
 
-def reconcile(source, candidates, *, retain=None, data_home=None):
+def reconcile(source, candidates, *, retain=None, data_home=None, retry_scopes=()):
     """Publish a fully validated snapshot and revoke removed references in one write.
 
     retain(ref, pack, scope) protects untouched records in incremental IM syncs.
@@ -444,9 +560,16 @@ def reconcile(source, candidates, *, retain=None, data_home=None):
             )
         if not published_keys.isdisjoint(removed):
             _bump(db, source)
-        if candidates and media.multimodal_enabled(source, data_home):
+        if candidates:
+            granted = media.authorized_packs(source, data_home)
             for job in candidates:
-                enqueue(source, **job, db=db)
+                if job["pack"] in granted:
+                    enqueue(
+                        source,
+                        **job,
+                        db=db,
+                        retry_denied=job.get("scope_key") in retry_scopes,
+                    )
 
 
 def _recover_skipped(db, source, pack, data_home):
@@ -491,6 +614,14 @@ def _claim(db, source, pack):
         ).fetchone()
         if not row:
             return None
+        # Distinct leases even when a clear and re-enqueue recreate the same
+        # job in one millisecond. Keep crash recovery tied to wall-clock time.
+        prior = db.execute(
+            "SELECT value FROM meta WHERE key='last_claim_ms'"
+        ).fetchone()
+        if prior and abs(int(prior[0]) - now) < 300_000:
+            now = max(now, int(prior[0]) + 1)
+        _meta(db, "last_claim_ms", now)
         db.execute(
             "UPDATE jobs SET status='processing', started_at=?,attempts=attempts+1,error=NULL WHERE job_id=?",
             (now, row[0]),
@@ -502,13 +633,13 @@ def _account_resource():
     """Child entry point. Select the profile before anything imports the OAuth store."""
     from . import accounts
 
-    locator, source, slot, root = json.load(sys.stdin)
+    locator, source, slot, root, pack = json.load(sys.stdin)
     if slot and not accounts.select([slot, "--cli", "feishu", "sync"]):
         sys.exit(77)
     from .feishu.transport import Problem
 
     try:
-        raw = _feishu_im(locator, source, Path(root))
+        raw = _feishu_im(locator, source, Path(root), pack)
     except PermissionError:
         sys.exit(77)
     except Problem as exc:
@@ -531,7 +662,33 @@ DENIED = {
 }
 
 
-def _feishu_im(locator, source, home):
+def _binding_revision(home, source):
+    if media.provider(source) != "feishu":
+        return None
+    folder = (
+        home
+        if source == "feishu"
+        else home / "Accounts" / media.canonical_source(source)
+    ) / "feishu"
+    # Do not read credentials. Binding changes replace or touch one of these
+    # markers under sync.lock; token refresh alone does not invalidate a job.
+    revision = []
+    for name in (
+        "settings.json",
+        "use-token",
+        "global-cli.json",
+        "cli-disconnected",
+        "oauth-success.json",
+    ):
+        try:
+            info = (folder / name).lstat()
+            revision.append((info.st_ino, info.st_mtime_ns))
+        except FileNotFoundError:
+            revision.append(None)
+    return tuple(revision)
+
+
+def _feishu_im(locator, source, home, pack):
     """Use the account's saved auth, after checking local scope and the current identity."""
     from . import accounts
     from .feishu import FeishuConnector
@@ -542,7 +699,8 @@ def _feishu_im(locator, source, home):
     )
     folder = (home / "Accounts" / account if account else home) / "feishu"
     if (
-        Path(locator["account_dir"]) != folder.resolve()
+        pack not in media.available_packs(source, home)
+        or Path(locator["account_dir"]) != folder.resolve()
         or folder.is_symlink()
         or (folder / "paused").exists()
     ):
@@ -567,7 +725,7 @@ def _feishu_im(locator, source, home):
                 str(package),
                 str(package.parent / "dependencies"),
             ],
-            input=json.dumps([locator, source, account, str(home)]).encode(),
+            input=json.dumps([locator, source, account, str(home), pack]).encode(),
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             timeout=140,
@@ -579,6 +737,7 @@ def _feishu_im(locator, source, home):
         if proc.returncode:
             raise RuntimeError("provider")
         return proc.stdout
+    revision = _binding_revision(home, source)
     cfg = json.loads(regular(folder / "settings.json", 1024 * 1024))
     cid = locator["chat_id"]
     if cid in cfg["exclude"] or (
@@ -594,16 +753,27 @@ def _feishu_im(locator, source, home):
     with closing(client.connect()) as db:
         if not db.execute(
             """SELECT 1 FROM messages m JOIN chats c ON c.id=m.chat
-                WHERE m.id=? AND m.chat=? AND c.active AND NOT m.deleted""",
-            (locator["message_id"], cid),
+                WHERE m.id=? AND m.chat=? AND c.active AND NOT m.deleted
+                  AND m.sender NOT IN ('','unknown') AND m.updated=coalesce(?,m.updated)""",
+            (locator["message_id"], cid, locator.get("revision")),
         ).fetchone():
             raise PermissionError
     app, uid, _ = client.transport.identity()
-    if cfg["app"] != app or cfg["user"] != uid:
+    if (
+        cfg["app"] != app
+        or cfg["user"] != uid
+        or revision != _binding_revision(home, source)
+        or pack not in media.available_packs(source, home)
+    ):
         raise PermissionError
-    return client.transport.resource(
+    data = client.transport.resource(
         locator["message_id"], locator["file_key"], locator["resource_type"]
     )
+    if revision != _binding_revision(home, source) or pack not in media.available_packs(
+        source, home
+    ):
+        raise PermissionError
+    return data
 
 
 def _drive_media(locator, home):
@@ -625,7 +795,7 @@ def _drive_media(locator, home):
     disable_prompts()
     account = _hash(str(home.absolute()) + "\0feishu-workspace")
     secret = Keyring().get_password(runtime_env.KEYCHAIN_PREFIX + ".source", account)
-    if not secret:
+    if not secret or "ocr" not in media.available_packs("feishu-workspace", home):
         raise PermissionError
     bearer = re.sub(r"(?i)^bearer\s+", "", secret.strip())
     request = Request(
@@ -665,7 +835,7 @@ def _load(job, home):
         label = wm.LABELS[PACK_KINDS[job["pack"]]]
         raw, name = wm.snapshot_file(label, loc)
     elif kind == "feishu_im":
-        raw = _feishu_im(loc, job["source"], home)
+        raw = _feishu_im(loc, job["source"], home, job["pack"])
     else:
         raw = _drive_media(loc, home)
     if not isinstance(raw, bytes) or not 0 < len(raw) <= media.LIMIT:
@@ -723,6 +893,8 @@ def _extract(job, home, packs):
         content.extract(raw, kind, suffix, capabilities=packs)
     ).strip()
     if text:
+        if job["pack"] not in media.authorized_packs(job["source"], home):
+            return ""
         from . import filter_gate
 
         # Converted text must pass the same configured privacy gateway as base messages.
@@ -740,8 +912,12 @@ def _extract(job, home, packs):
     return text[: content.MAX_TEXT]
 
 
-def _finish(db, job, state, text="", error=None):
+def _finish(db, job, state, text="", error=None, *, home=None, binding=None):
     with _write(db):
+        if job["pack"] not in media.authorized_packs(job["source"], home):
+            state, error = "skipped", None
+        elif binding is not None and binding != _binding_revision(home, job["source"]):
+            state, error = "denied", "denied"
         now = _now()
         retry = (
             now // 1000 + 30 * 2 ** (job["attempts"] - 1) if state == "pending" else 0
@@ -749,7 +925,7 @@ def _finish(db, job, state, text="", error=None):
         changed = db.execute(
             """
             UPDATE jobs SET status=?,finished_at=?,retry_at=?,error=?
-            WHERE job_id=? AND status='processing' AND started_at=? AND attempts=?
+            WHERE job_id=? AND status='processing' AND started_at=? AND attempts=? AND enqueued_at=?
         """,
             (
                 state,
@@ -759,6 +935,7 @@ def _finish(db, job, state, text="", error=None):
                 job["job_id"],
                 job["started_at"],
                 job["attempts"],
+                job["enqueued_at"],
             ),
         ).rowcount
         if not changed:  # Cleared, replaced or reclaimed during extraction.
@@ -774,6 +951,14 @@ def _finish(db, job, state, text="", error=None):
                 (_hash(text), text, now, job["job_id"]),
             )
             _meta(db, "last_result_at", now)
+        elif job["source"] == "feishu-workspace" and state in (
+            "denied",
+            "failed",
+            "skipped",
+        ):
+            # The replacement cannot be published. Never let an obsolete
+            # attachment regain visibility when its parent keeps the same ID.
+            _invalidate(db, job["source"], job["source_ref"], job["pack"])
         return state
 
 
@@ -793,9 +978,11 @@ def drain(data_home=None, *, limit=1, source=None, pack=None):
             if not job:
                 break
             text, error, state = "", None, "skipped"
+            binding = None
             try:
                 packs = media.available_packs(job["source"], data_home)
                 if job["pack"] in packs:
+                    binding = _binding_revision(home, job["source"])
                     text = _extract(job, home, packs)
                     if text and job["pack"] in media.available_packs(
                         job["source"], data_home
@@ -817,7 +1004,7 @@ def drain(data_home=None, *, limit=1, source=None, pack=None):
                     else ("pending" if job["attempts"] < 3 else "failed")
                 )
                 error = "denied" if denied else "unavailable"
-            state = _finish(db, job, state, text, error)
+            state = _finish(db, job, state, text, error, home=home, binding=binding)
             items.append(
                 {"job_id": job["job_id"], "pack": job["pack"], "status": state}
             )

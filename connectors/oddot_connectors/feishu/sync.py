@@ -58,6 +58,7 @@ def init(db, uid):
     CREATE TABLE IF NOT EXISTS people(id TEXT PRIMARY KEY,name TEXT);
     CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY,chat TEXT,ts INTEGER,updated INTEGER,sender TEXT,mine INTEGER,kind TEXT,text TEXT,deleted INTEGER,parent TEXT,thread TEXT);
     CREATE TABLE IF NOT EXISTS media_pending(id TEXT PRIMARY KEY, chat TEXT, rev INTEGER, status TEXT, retry_at INTEGER);
+    CREATE TABLE IF NOT EXISTS media_scans(chat TEXT PRIMARY KEY,packs TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS checked(id TEXT PRIMARY KEY,at INTEGER);
     CREATE TABLE IF NOT EXISTS quotes(wrapper TEXT, ref TEXT, ts INTEGER, sender TEXT, kind TEXT, text TEXT, PRIMARY KEY(wrapper,ref));
     CREATE INDEX IF NOT EXISTS by_chat ON messages(chat,ts);
@@ -189,6 +190,7 @@ class FeishuConnector(Reader):
                     # Rebinding is an explicit grant change. Recheck refused
                     # attachments only after the new scope has been verified.
                     db.execute("UPDATE media_pending SET status='retry',retry_at=0 WHERE status='denied'")
+                    db.execute("DELETE FROM media_scans")
                     db.execute("UPDATE chats SET active=0")
                     db.commit()
             atomic(old, cfg)
@@ -272,6 +274,25 @@ class FeishuConnector(Reader):
                         (c["p2p_target_id"], c["name"]),
                     )
             db.execute("INSERT OR REPLACE INTO people VALUES(?,?)", (uid, name))
+            # Only successful queue publication completes a scan. This covers
+            # old text-only profiles, added packs, rebinds and interrupted syncs.
+            capabilities = self.enrichment.capabilities
+            packs = ",".join(sorted(capabilities))
+            # Explicit renewal (OAuth or CLI) publishes a fresh success marker.
+            # Token rotation does not. Retry refused jobs only on a verified
+            # renewal, selection change, requested full scan or new coverage.
+            if capabilities:
+                try:
+                    grant = (self.home / "oauth-success.json").lstat()
+                    packs += f":{grant.st_ino}:{grant.st_mtime_ns}"
+                except FileNotFoundError:
+                    pass
+            backfill = {cid for (cid,) in db.execute("""
+                SELECT c.id FROM chats c LEFT JOIN media_scans s ON s.chat=c.id
+                WHERE c.active AND coalesce(s.packs,'')<>? AND EXISTS (
+                    SELECT 1 FROM messages m WHERE m.chat=c.id AND NOT m.deleted
+                    AND m.kind IN ('audio','image','media','video','file','post'))
+            """, (packs,))} if capabilities else set()
             # Migrate due legacy retries through the authorized message API.
             db.execute("""DELETE FROM media_pending WHERE NOT EXISTS (
                 SELECT 1 FROM messages m JOIN chats c ON m.chat=c.id WHERE m.id=media_pending.id
@@ -310,32 +331,41 @@ class FeishuConnector(Reader):
                     audit_id = row[0]
             before = db.execute("SELECT count(*) FROM messages").fetchone()[0]
             gated = filter_gate.enabled(filter_gate.root_for(self.home), "feishu")
+
+            def needs_history(chat):
+                return full or chat["chat_id"] == audit_id or chat["chat_id"] in backfill
+
             if gated:
                 # One publication transaction across chat pages, replies and forwards.
                 db.execute("BEGIN IMMEDIATE")
-                result = [self.pull(c, uid, end, full or c["chat_id"] == audit_id, db)
+                result = [self.pull(c, uid, end, needs_history(c), db)
                           for c in chats.values()]
             else:
                 with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
                     result = list(
                         pool.map(
-                            lambda c: self.pull(
-                                c, uid, end, full or c["chat_id"] == audit_id
-                            ),
+                            lambda c: self.pull(c, uid, end, needs_history(c)),
                             chats.values(),
                         )
                     )
+            failed = {cid for cid, (_, issues) in zip(chats, result) if issues}
             extra = supplement(
                 db, uid, end, full, self.transport.get, self.pages, self.save_batch,
-                self.enrichment.render, Problem, self.home, gated,
+                self.enrichment.render, Problem, self.home, gated, backfill, failed,
             )
             for cid, (_, errs) in zip(chats, result):
                 if (full or cid == audit_id) and not errs:
                     db.execute("INSERT OR REPLACE INTO audits VALUES(?,?)", (cid, end))
             db.commit()
             errors = extra + [e for _, es in result for e in es]
-            if HAS_QUEUE and not errors:
-                self.enrichment.publish(db)
+            if HAS_QUEUE:
+                # A failed page in one chat must not lose media from other
+                # chats whose text cursor has already been committed.
+                self.enrichment.publish(db, failed=failed, retry=set(chats) if full else backfill)
+                if capabilities and media.available_packs(self.source) == capabilities:
+                    db.executemany("INSERT OR REPLACE INTO media_scans VALUES(?,?)",
+                                   ((cid, packs) for cid in chats if cid not in failed))
+                    db.commit()
             total = db.execute("SELECT count(*) FROM messages").fetchone()[0]
             return {
                 "chats": len(chats),
@@ -373,6 +403,10 @@ class FeishuConnector(Reader):
                            ((key, key) for key in dropped))
             db.executemany("DELETE FROM media_pending WHERE id=?", ((key,) for key in dropped))
             db.executemany("DELETE FROM checked WHERE id=?", ((key,) for key in dropped))
+        # Invalidate within the text transaction, before its cursor can move.
+        # A crash before queue publication then forces a replay of this chat.
+        if any(m["msg_type"] in ("audio", "image", "media", "video", "file", "post") for m in kept):
+            db.execute("DELETE FROM media_scans WHERE chat=?", (cid,))
         for m in kept:
             save(db, m, cid, uid)
             if (self.enrichment.capabilities and not m.get("deleted")

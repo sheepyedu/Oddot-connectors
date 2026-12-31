@@ -182,8 +182,13 @@ def test_token_transport(kind, monkeypatch, tmp_path):
         assert GitHubConnector(home=folder).api.transport.provider() == "demo"
     else:
         assert FeishuConnector(home=folder).transport.provider() == "demo"
-    setup.handle({"source": kind, "operation": "cli"})
-    assert not (folder / "use-token").exists()
+    if kind == "feishu":
+        with pytest.raises(RuntimeError, match="^feishu_cli_setup_required$"):
+            setup.handle({"source": kind, "operation": "cli"})
+        assert (folder / "use-token").exists()
+    else:
+        setup.handle({"source": kind, "operation": "cli"})
+        assert not (folder / "use-token").exists()
 
 
 def test_gmail_oauth_validation(monkeypatch, tmp_path):

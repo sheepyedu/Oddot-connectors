@@ -7,35 +7,23 @@
 
 ## What to do
 
-1. On the Feishu Open Platform, sign in to the developer console with your work account and open or create an enterprise custom app. Request the permissions below and publish a version.
+1. In Oddot, open Connectors → Feishu → Set up and choose Feishu CLI. Existing browser connections keep working.
 
-2. In the app’s Security Settings → Redirect URLs, add `http://127.0.0.1:56330/feishu/callback` and save.
+2. In Oddot, click Install and connect Feishu. If installed, choose the local profile and continue. Oddot verifies the official download and keeps it in its own data folder.
 
-3. On the app’s Credentials & Basic Info page, copy the App ID beginning with `cli_` and the App Secret.
+3. In the Feishu browser window, if prompted, create the CLI app, sign in and confirm access. An existing login may skip this step. If the link expires, reconnect from Oddot.
 
-4. In Oddot, open Connectors → Feishu → Set up. Under Browser OAuth (recommended), paste the App ID and App Secret.
+4. In Oddot, confirm the account and wait for chats to load. To switch an existing connection, use the original app and user. Add a separate account for any other identity.
 
-5. In Oddot, click Authorize in browser and approve the permissions on Feishu. Credentials are saved in Keychain and renewed automatically.
+5. In Oddot, only for manual Browser OAuth, create a custom Feishu app, register `http://127.0.0.1:56330/feishu/callback`, supply its App ID and App Secret, then authorize in the browser.
 
-6. In Oddot, click Load choices, verify your account and organization, search for groups or people and select conversations.
+6. In Oddot, search by chat or contact, choose conversations, confirm the account and organization and remove unavailable chats.
 
 7. In Oddot, click Save & sync. Check the numbers added and removed, then click Confirm. When you change the selection later, keep all the items you still want checked. Oddot may clear local copies of excluded items.
 
-## Multimodal checks
-
-Verify the account and chat scope. Change multimodal settings only on request. If text sync succeeds before image text appears, check the queue and retry a known keyword after the batch is saved.
-
-Only selected chats visible to this account are synced. Multimodal is off by default. Text, cards and forwarded quotes sync without any media packs. If browser access is revoked, authorize again. Temporary tokens and existing CLI logins are also supported.
-
-To process attachments and embedded images in rich-text messages (`post`), choose Enable multimodal in the Feishu panel. Oddot checks four local packs under Connectors → Media (Media processing). These are Text recognition (OCR), Video frames, Transcription and Rich messages & files. If any are missing, click Start download to open Media and download them. Processing starts automatically when all four are ready. Choose Disable multimodal to return to text-only sync.
-
-Your Mac processes one item at a time. Media shows a live pending count for each pack. By default, Oddot saves only redacted extracted text and keeps no original images, audio or video in app storage. Completed results are added in batches as new records for search and Dreaming, subject to your permissions. Existing captions remain available for oversized or unreadable files.
-
-Turning off Use in Oddot leaves the connection in place under In use with its switch off. Turn it back on there to resume. There is no separate Connected tab.
-
 ## CLI notes
 
-Use Browser OAuth in Oddot with your app ID and secret. Authorize, load chats and choose a scope. An existing CLI or temporary token is optional.
+Start with Install and connect Feishu on the Feishu CLI tab, approve access in the browser, confirm the account and choose chats. Existing OAuth stays active until explicitly switched. Temporary tokens remain available.
 
 ## Permissions
 

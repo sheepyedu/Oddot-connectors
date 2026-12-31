@@ -6,6 +6,7 @@ import os
 import sys
 
 from . import FeishuConnector, Problem, service
+from .query import Reader
 
 
 def main(argv=None):
@@ -39,7 +40,6 @@ def main(argv=None):
     q.add_argument("--limit", type=int, default=20)
     args = vars(p.parse_args(argv))
     cmd = args.pop("cmd")
-    c = FeishuConnector()
     try:
         if cmd == "install-cli":
             data = service.install_cli(args["path"])
@@ -47,8 +47,10 @@ def main(argv=None):
             data = service.auth(cmd)
         elif cmd in ("deploy", "pause", "resume"):
             data = getattr(service, cmd)()
+        elif cmd in ("status", "chats", "search"):
+            data = getattr(Reader(), cmd)(**args)
         else:
-            data = getattr(c, cmd)(**args)
+            data = getattr(FeishuConnector(), cmd)(**args)
     except Exception as exc:  # noqa: BLE001 - redact provider errors at the process boundary
         msg = str(exc) if isinstance(exc, Problem) else type(exc).__name__
         print(json.dumps({"errors": [msg]}), file=sys.stderr)

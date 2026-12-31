@@ -44,7 +44,7 @@ def test_feishu_inventory_legacy_scope(monkeypatch, tmp_path, binding, expected,
         "chats": [{"chat_id": n, "name": "Chat"} for n in ("one", "two")],
     }
     # Keep the constructor away from the user's real token-mode marker.
-    import oddot_connectors.feishu as feishu
+    from oddot_connectors import feishu
 
     monkeypatch.setattr(FeishuConnector, "discover", lambda self: inventory)
     monkeypatch.setattr(feishu, "FeishuConnector", lambda: FeishuConnector(home=tmp_path / "feishu"))

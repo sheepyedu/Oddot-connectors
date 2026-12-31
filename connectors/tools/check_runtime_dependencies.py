@@ -41,6 +41,13 @@ def probe(resources):
             continue
         importlib.import_module(info.name)
         names.append(info.name)
+    # media_queue imports these lazily when processing a native WeChat job.
+    # Walking the modules that happen to be present misses a packaging omission.
+    from oddot_connectors.wechat_local import _import_scope, _included
+    assert callable(_import_scope) and callable(_included)
+    assert (runtime / "modules/oddot_connectors/wechat_local.py").read_bytes() == (
+        resources / "wechat_local.py"
+    ).read_bytes(), "WeChat media and search must apply the same scope rules"
     for filename in sys.path:
         assert Path(filename).resolve().is_relative_to(resources), filename
     for module in list(sys.modules.values()):

@@ -152,7 +152,6 @@ def stage(path):
                 or source.name
                 in (
                     "wechat_db.py",
-                    "wechat_local.py",
                     "wechat_verify.py",
                     "portable.py",
                     "pack.py",

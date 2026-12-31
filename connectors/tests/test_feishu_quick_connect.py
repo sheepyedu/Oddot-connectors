@@ -376,3 +376,10 @@ def test_cli_resource_diagnostics_are_bounded_and_redacted(root, response, expec
     with pytest.raises(Problem) as err:
         OfficialCLI(folder).resource("om_1", "img_1", "image")
     assert str(err.value) == expected
+
+
+def test_cli_bootstrap_never_creates_bytecode_in_signed_python():
+    from oddot_connectors.feishu.transport import bounded_cli
+
+    args = bounded_cli(["/fixture/lark-cli"], 1024)
+    assert "-B" in args[1 : args.index("-c")]

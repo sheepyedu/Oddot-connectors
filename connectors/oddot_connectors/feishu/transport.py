@@ -78,6 +78,7 @@ def bounded_cli(cli, limit):
         raise Problem("unsafe_cli")
     return [
         sys.executable,
+        "-B",  # Embedded Python lives inside the sealed macOS bundle.
         "-I",
         "-S",
         "-c",

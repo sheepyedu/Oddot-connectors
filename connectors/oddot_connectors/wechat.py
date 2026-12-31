@@ -1,6 +1,7 @@
 """Read explicit WeChat exports or query an authorized, read-only local reader."""
 
 import argparse
+import csv
 import io
 import json
 import re
@@ -20,7 +21,7 @@ DESCRIPTOR = {
     "auth": "local_archive",
     "command": ["oddot-connect", "wechat"],
     "fields": [{"name": "path", "control": "file"}],
-    "formats": ["zip", "txt", "json", "jsonl", "ndjson"],
+    "formats": ["zip", "txt", "json", "jsonl", "ndjson", "csv"],
     "live": False,
     "local_reader": {
         "transport": "mcp_stdio",
@@ -53,7 +54,11 @@ def member_name(name):
 class Archive:
     """A transcript and its sibling members in the selected ZIP. No extraction."""
 
-    def __init__(self, data):
+    def __init__(self, data, path=None):
+        self.path = Path(path).absolute() if path else None
+        if self.path:
+            info = self.path.lstat()
+            self.meta = {"mtime": info.st_mtime_ns, "size": info.st_size}
         self.zip = ZipFile(io.BytesIO(data))
         if len(self.zip.infolist()) > 5000:
             raise ValueError("too_many_files")
@@ -123,6 +128,22 @@ class Archive:
             pass
         return None
 
+    def locator(self, name):
+        from .wechat_media import MAX_MEDIA, candidates
+
+        for relative in candidates(name):
+            item = self.members.get(relative)
+            if item and self.path and 0 < item.file_size <= MAX_MEDIA:
+                if (item.flag_bits & 1 or item.compress_type not in (0, 8)
+                        or item.file_size > max(4096, item.compress_size * 200)):
+                    break
+                return dict(kind="wechat_archive_entry", archive_path=str(self.path),
+                            member=relative, **self.meta)
+        return None
+
+    def __contains__(self, name):
+        return self.locator(name) is not None
+
 
 def native(text, media, zone):
     text = text.replace("\r\n", "\n")
@@ -178,22 +199,28 @@ def weflow(header, zone, media):
         if not kind_of(obj):
             continue
         sent = obj.get("isSend")
+        sender = field(obj, "senderDisplayName", "accountName")
+        mine = bool(sent) if sent in (0, 1) else None
         yield {
-            "sender": field(obj, "senderDisplayName", "accountName"),
+            "sender": sender,
             "group_name": title,
             "time": datetime.fromtimestamp(ts, zone).isoformat(timespec="seconds"),
             "precision": "second",
             "body": render(obj, media=media),
-            "mine": bool(sent) if sent in (0, 1) else None,
+            "mine": mine,
         }
 
 
-def chatlab(text, lines, zone, media=None):
+def chatlab(text, lines, zone, media=None, *, title=""):
     replies = {}
     members = {}
     if lines:
         objects = (json.loads(line) for line in io.StringIO(text) if line.strip())
         header = next(objects, None)
+        if __package__ and isinstance(header, dict) and header.get("_type") != "header":
+            from itertools import chain
+            yield from _generic(chain((header,), objects), zone, media, title)
+            return
         if not isinstance(header, dict) or header.get("_type") != "header":
             raise ValueError("missing_header")
         if isinstance(header.get("members"), list):
@@ -212,8 +239,17 @@ def chatlab(text, lines, zone, media=None):
         messages = records()
     else:
         header = json.loads(text)
+        if __package__ and isinstance(header, list):
+            yield from _generic(header, zone, media, title)
+            return
         if __package__ and "chatlab" not in header and "talker" in header:
             yield from weflow(header, zone, media)
+            return
+        if __package__ and "chatlab" not in header:
+            rows = header.get("messages", header.get("records"))
+            if not isinstance(rows, list):
+                raise ValueError("bad_messages")
+            yield from _generic(rows, zone, media, title)
             return
         messages = header["messages"]
         if not isinstance(messages, list):
@@ -247,6 +283,7 @@ def chatlab(text, lines, zone, media=None):
         ):
             raise ValueError("bad_message")
         body = obj["content"]
+        mine = sender_id == owner if isinstance(owner, str) and owner else None
         if __package__:
             from .wechat_content import clean, kind_of, render
 
@@ -266,20 +303,57 @@ def chatlab(text, lines, zone, media=None):
             "precision": "second",
             "body": body,
             "type": obj["type"],
-            "mine": sender_id == owner if isinstance(owner, str) and owner else None,
+            "mine": mine,
             "id": obj.get("platformMessageId"),
             "reply_to": obj.get("replyToMessageId"),
         }
 
 
-def read(path, timezone="Asia/Shanghai"):
+def _generic(rows, zone, media, title):
+    from .wechat_content import field, render
+
+    for row in rows:
+        stamp = next((row[k] for k in ("timestamp", "createTime", "create_time", "CreateTime",
+                                       "time", "StrTime", "时间") if row.get(k)), None)
+        if not stamp:
+            raise ValueError("missing_time")
+        if str(stamp).isdecimal():
+            ts = int(stamp)
+            dt = datetime.fromtimestamp(ts / 1000 if ts >= 10**12 else ts, zone)
+        else:
+            dt = datetime.fromisoformat(str(stamp))
+            if not dt.tzinfo:
+                dt = dt.replace(tzinfo=zone)
+        chat = field(row, "chat", "title", "Remark", "NickName", "会话") or title
+        sender = field(row, "senderDisplayName", "accountName", "sender", "Sender")
+        sent = str(row.get("mine", row.get("isSend", row.get("IsSender", "")))).lower()
+        mine = sent in ("1", "true") if sent in ("0", "1", "true", "false") else None
+        body = render(row, media=media)
+        if body:
+            yield {"sender": sender, "group_name": chat, "time": dt.isoformat(timespec="seconds"),
+                       "precision": "second", "body": body, "mine": mine}
+
+
+def read(path, timezone="Asia/Shanghai", *, persist_queue=False):
+    """One-off inspection has no import grant. Only the scoped export adapter may publish."""
+    if persist_queue:
+        raise ValueError("archive_read_only")
+    if __package__:
+        from .wechat_media import export_files
+        files = export_files(path)
+    else:
+        files = [path]
+    for file in files:
+        yield from _read_file(file, timezone)
+
+
+def _read_file(path, timezone):
     ext = path.suffix.lower()
-    if ext not in {".txt", ".zip", ".json", ".jsonl", ".ndjson"}:
+    if ext not in {".txt", ".zip", ".json", ".jsonl", ".ndjson", ".csv"}:
         raise ValueError("unsupported_file")
     limit = 64 * 1024 * 1024 if ext == ".zip" else MAX_TEXT
     if __package__:
-        from .wechat_content import clean, render
-        from .wechat_media import EXTENSIONS, Media, regular
+        from .wechat_media import DirectoryMediaLoader, regular
 
         data = regular(path, limit)
     else:
@@ -287,16 +361,30 @@ def read(path, timezone="Asia/Shanghai"):
         if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
             raise ValueError("file_required")
         data = path.read_bytes()
-    archive = Archive(data) if ext == ".zip" else None
+    archive = Archive(data, path) if ext == ".zip" else None
     if archive:
         data, ext = archive.data, archive.suffix
-    text = data.decode("utf-8-sig")
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        if ext != ".csv":
+            raise
+        text = data.decode("gb18030")
     zone = ZoneInfo(timezone)
-    media = Media(archive.load if archive else None) if __package__ else None
+    loader = (archive or DirectoryMediaLoader(path.parent)) if __package__ else None
+    yield from _messages(path, text, zone, ext, archive, loader, None)
+
+
+def _messages(path, text, zone, ext, archive, loader, media):
+    if __package__:
+        from .wechat_content import clean, render
+        from .wechat_media import EXTENSIONS
     if ext == ".txt":
-        stream = native(text, archive.members if archive else set(), zone)
+        stream = native(text, loader or (archive.members if archive else set()), zone)
+    elif __package__ and ext == ".csv":
+        stream = _generic(csv.DictReader(io.StringIO(text)), zone, media, path.stem)
     else:
-        stream = chatlab(text, ext in (".jsonl", ".ndjson"), zone, media)
+        stream = chatlab(text, ext in (".jsonl", ".ndjson"), zone, media, title=path.stem)
     for seq, msg in enumerate(stream, 1):
         if __package__:
             for key in (
@@ -312,21 +400,21 @@ def read(path, timezone="Asia/Shanghai"):
                 elif type(msg.get(key)) not in (int, type(None)):
                     msg[key] = None
             if ext == ".txt":
-                path = msg["attachment"]
-                if path:
-                    suffix = PurePosixPath(path).suffix.lower()[1:]
+                attachment = msg["attachment"]
+                if attachment:
+                    suffix = PurePosixPath(attachment).suffix.lower()[1:]
                     kind = next(
                         (k for k, exts in EXTENSIONS.items() if suffix in exts), "文件"
                     )
                     msg["body"] = render(
                         {
                             "type": kind,
-                            "fileName": PurePosixPath(path).name,
-                            "attachment": path,
+                            "fileName": PurePosixPath(attachment).name,
+                            "attachment": attachment,
                         },
                         media=media,
                     )
-                    msg["attachment"] = clean(path, 240)
+                    msg["attachment"] = clean(attachment, 240)
                 else:
                     msg["body"] = clean(msg["body"])
         yield {"sequence": seq, **msg}
@@ -436,9 +524,9 @@ def main(argv=None):
     if not 1 <= a.limit <= 1000 or a.offset < 0:
         parser.error("limit 1..1000, offset >= 0")
     if a.action == "db":
-        from .wechat_db import daily
-
         try:
+            from .wechat_db import daily
+
             result = daily(
                 a.path,
                 peers=a.peer,

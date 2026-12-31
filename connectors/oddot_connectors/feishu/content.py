@@ -1,5 +1,6 @@
 """Display text and bounded, on-device extraction for Feishu messages."""
 
+import hashlib
 import io
 import json
 import re
@@ -15,7 +16,7 @@ from xml.etree import ElementTree
 
 from .. import media
 from .query import redact
-from .transport import MAX_RESOURCE, SYNC_AUTH_ERRORS, Problem
+from .transport import MAX_RESOURCE, SYNC_AUTH_ERRORS, Problem, resource_route
 
 LABEL = {
     "audio": "语音",
@@ -89,6 +90,56 @@ def decode(message):
         except (ValueError, RecursionError):
             return raw if message["msg_type"] == "text" else {}
     return raw
+
+
+def _post_images(data, depth=0):
+    """Walk only official post paragraphs and locale wrappers, never action payloads."""
+    if depth > 8:
+        return
+    if isinstance(data, list):
+        for child in data[:256]:
+            yield from _post_images(child, depth + 1)
+    elif isinstance(data, dict):
+        if data.get("tag") == "img":
+            yield data
+        else:
+            for key in ("post", "content", "zh_cn", "en_us", "zh_CN", "en_US"):
+                if key in data:
+                    yield from _post_images(data[key], depth + 1)
+
+
+def attachments(message):
+    kind = message["msg_type"]
+    if message.get("deleted") or kind not in ("image", "audio", "video", "media", "file", "post"):
+        return
+    data = decode(message)
+    is_post = kind == "post"
+    images = is_post or kind == "image"
+    resource_type = "image" if images else "file"
+    mid = message["message_id"]
+    seen = set()
+    for item in _post_images(data) if is_post else (data,):
+        if not isinstance(item, dict):
+            continue
+        key = item.get("image_key" if images else "file_key")
+        try:
+            resource_route(mid, key, resource_type)
+        except Problem:
+            continue
+        size = str(item.get("file_size") or 0)
+        if key in seen or not re.fullmatch(r"\d{1,12}", size) or int(size) > MAX_RESOURCE:
+            continue
+        name = Path(str(item.get("file_name") or "")).name
+        if kind == "file" and Path(name).suffix.lower() not in TEXT_FILES | OFFICE.keys() | {".pdf"}:
+            continue
+        seen.add(key)
+        yield (f"{mid}:img:{len(seen)}" if is_post else mid,
+               "post_image" if is_post else "video" if kind == "media" else kind,
+               "ocr" if images else media.KINDS[kind],
+               {"kind": "feishu_im", "message_id": mid, "chat_id": message["chat_id"], "file_key": key,
+                    "resource_type": resource_type, "file_name": redact(name)[:256]})
+        if len(seen) >= 64:
+            return
 
 
 def body(message):
@@ -203,15 +254,71 @@ def extract(raw, kind, suffix, *, capabilities=None):
 class Enrichment:
     """One budget shared across all chat workers, including the thread poll."""
 
-    def __init__(self, transport):
+    def __init__(self, transport, *, source=None, home=None):
         self.resource = getattr(transport, "resource", None)
         self.lock = threading.Lock()
-        self.capabilities = media.installed()
+        self.source = media.canonical_source(source) if source else None
+        self.home = home
+        self.pending = {}
+        self.capabilities = media.available_packs(source)
         self.remaining = 24
         self.deadline = time.monotonic() + 75
 
+    def collect(self, message, db, uid):
+        """Hold pointers until every chat worker and the privacy filter have succeeded."""
+        cid, mid = message["chat_id"], message["message_id"]
+        rev = int(message.get("update_time") or message["create_time"])
+        row = db.execute("SELECT updated,deleted FROM messages WHERE id=? AND chat=?", (mid, cid)).fetchone()
+        if not row or row[1] or row[0] != rev:
+            return
+        title, mode = db.execute("SELECT name,mode FROM chats WHERE id=?", (cid,)).fetchone()
+        author = message.get("sender")
+        sender = author.get("id") if isinstance(author, dict) else None
+        person = db.execute("SELECT name FROM people WHERE id=?", (sender,)).fetchone()
+        direct = hashlib.sha256(f"{self.source}:{cid}".encode()).hexdigest() if mode == "p2p" else None
+        candidates = []
+        for ref, kind, pack, locator in attachments(message):
+            if pack not in self.capabilities:
+                continue
+            candidates.append({
+                "source_ref": ref, "pack": pack, "media_kind": kind,
+                "locator": dict(locator, account_dir=str(self.home)),
+                "message_time_ms": int(message["create_time"]), "chat_title": redact(title or ""),
+                "sender": redact(person[0]) if person else "", "mine": int(sender == uid) if sender else None,
+                "direct_key": direct, "scope_key": cid,
+            })
+        with self.lock:
+            self.pending[mid] = (rev, candidates)
+        db.execute("DELETE FROM media_pending WHERE id=?", (mid,))
+
+    def publish(self, db):
+        from .. import media_queue
+
+        if not self.pending and not media_queue.queue_path().exists():
+            return
+        # The IM store is incremental. Keep existing, unvisited media only if
+        # the parent is still present, active, and not recalled or filtered out.
+        active = {mid: (chat, rev) for mid, chat, rev in db.execute("""
+            SELECT m.id,m.chat,m.updated FROM messages m JOIN chats c ON c.id=m.chat
+            WHERE c.active AND NOT m.deleted AND m.sender NOT IN ('','unknown')
+            AND m.kind IN ('audio','image','media','video','file','post')
+        """)}
+        accepted = {mid: items for mid, (rev, items) in self.pending.items()
+                    if mid in active and active[mid][1] == rev}
+
+        def retain(ref, pack, scope):
+            mid = ref.partition(":img:")[0]
+            return (mid in active and active[mid][0] == scope
+                    and (mid not in accepted or pack not in self.capabilities))
+
+        media_queue.reconcile(self.source, (job for items in accepted.values() for job in items),
+                              retain=retain)
+
     def render(self, message, db=None):
         base = body(message)
+        # Direct, source-less callers retain the legacy bounded inline API.
+        if self.source is not None:
+            return base
         kind = message["msg_type"]
         if (
             not base

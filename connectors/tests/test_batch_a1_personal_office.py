@@ -595,7 +595,11 @@ def test_feishu_workspace_local_lark_cli_dedup_across_tenants(tmp_path):
         a1.feishu_workspace_sync(cs, "", str(sym))
 
 
-def test_feishu_workspace_openapi_readonly_and_errors(monkeypatch):
+def test_feishu_workspace_openapi_readonly_and_errors(tmp_path, monkeypatch):
+    from oddot_connectors import media
+
+    monkeypatch.setenv("ODDOT_DATA_HOME", str(tmp_path))
+    monkeypatch.setattr(media, "installed", lambda: {"document"})
     seen_requests = []
 
     def mock_feishu(uri, headers, body=None, method=None):
@@ -688,8 +692,12 @@ def test_feishu_workspace_openapi_readonly_and_errors(monkeypatch):
     )
     assert len(rows) == 3
     assert all("正文路线图" not in row[4] for row in rows)
-    from oddot_connectors import media
-    monkeypatch.setattr(media, "installed", lambda: {"document"})
+    rows = a1.feishu_workspace_sync(
+        cs, "u_feishu_readonly_tok", "tenant=corp_x|calendar,tasks,docs,bodies", transport_raw=mock_feishu
+    )
+    assert not any("正文路线图" in row[4] for row in rows)
+    assert not any(uri.endswith("/raw_content") for uri in seen_requests)
+    media.set_multimodal_enabled("feishu-workspace", True)
     rows = a1.feishu_workspace_sync(
         cs, "u_feishu_readonly_tok", "tenant=corp_x|calendar,tasks,docs,bodies", transport_raw=mock_feishu
     )

@@ -1,10 +1,15 @@
 """Oddot media v1. The host supplies bytes, never URLs, file names or credentials."""
+from __future__ import annotations
+
 import base64
+import fcntl
 import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 from xml.etree.ElementTree import ParseError
@@ -16,6 +21,108 @@ PINS = {'ocr': '0924852745343c731e1f7a6ff16920bc99aff1ec34a8a9ce4820fc1ddeb77655
 LIMIT = 16 * 1024 * 1024
 KINDS = {"image":"ocr", "video":"frames", "media":"frames", "audio":"transcribe", "file":"document",
          "图片":"ocr", "视频":"frames", "语音":"transcribe", "文件":"document"}
+MULTIMODAL_SOURCES = ("feishu", "feishu-workspace", "wechat", "wechat-export")
+
+
+def canonical_source(source: str) -> str:
+    if source in MULTIMODAL_SOURCES:
+        return source
+    match = re.fullmatch(r"(?:feishu@|account-feishu-)([2-9]|[1-9][0-9]{1,8})", source)
+    if match:
+        return "account-feishu-" + match[1]
+    raise ValueError("unsupported_source")
+
+
+def provider(source: str) -> str:
+    key = canonical_source(source)
+    return "feishu" if key.startswith("account-feishu-") else key
+
+
+def private_folder(root=None, *, create=False):
+    root = Path(root) if root is not None else data_home()
+    folder = root / "oddot"
+    if root.is_symlink() or folder.is_symlink():
+        raise ValueError("unsafe_media_directory")
+    if create:
+        folder.mkdir(parents=True, mode=0o700, exist_ok=True)
+        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            if stat.S_IMODE(os.fstat(fd).st_mode) != 0o700:
+                os.fchmod(fd, 0o700)
+        finally:
+            os.close(fd)
+    return folder
+
+
+def multimodal_config_path(data_home: Path | None = None) -> Path:
+    path = private_folder(data_home) / "multimodal.json"
+    if path.is_symlink():
+        raise ValueError("unsafe_media_config")
+    return path
+
+
+def _sources(path):
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return {}
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > 65536 or info.st_nlink != 1:
+            raise ValueError("unsafe_media_config")
+        config = json.loads(stream.read(65537))
+    if (not isinstance(config, dict) or type(config.get("version")) is not int or config["version"] != 1
+            or not isinstance(config.get("sources"), dict)
+            or any(type(value) is not bool for value in config["sources"].values())):
+        raise ValueError("invalid_media_config")
+    sources = config["sources"]
+    for key in list(sources):
+        if key.startswith("feishu@"):
+            # An explicit canonical grant (including False) wins over the legacy alias.
+            sources.setdefault(canonical_source(key), sources.pop(key))
+    return sources
+
+
+def multimodal_enabled(source: str, data_home: Path | None = None) -> bool:
+    try:
+        key = canonical_source(source)
+        sources = _sources(multimodal_config_path(data_home))
+        return sources.get(key) is True
+    except (OSError, ValueError, TypeError, RecursionError):
+        return False
+
+
+def set_multimodal_enabled(source: str, enabled: bool, data_home: Path | None = None) -> dict:
+    source = canonical_source(source)
+    if type(enabled) is not bool:
+        raise ValueError("invalid_media_setting")
+    folder = private_folder(data_home, create=True)
+    lock = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        path = multimodal_config_path(data_home)
+        sources = dict.fromkeys(MULTIMODAL_SOURCES, False)
+        sources.update(_sources(path))
+        sources[source] = enabled
+        config = {"version": 1, "sources": sources}
+        fd, tmp = tempfile.mkstemp(dir=folder)
+        try:
+            with os.fdopen(fd, "w") as stream:
+                json.dump(config, stream, sort_keys=True)
+                stream.flush()
+                os.fsync(fd)
+            os.replace(tmp, path)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+        return config
+    finally:
+        os.close(lock)
+
+
+def available_packs(source: str | None = None, data_home: Path | None = None) -> set[str]:
+    if source is not None and not multimodal_enabled(source, data_home):
+        return set()
+    return installed() if data_home is None else installed(data_home)
 
 
 def installed(root=None):

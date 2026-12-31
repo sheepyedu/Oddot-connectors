@@ -116,9 +116,12 @@ def test_chatlab_group_id_not_sender(tmp_path, suffix):
 
 def test_weflow_media_scope_before_extraction_and_stable_keys(tmp_path, monkeypatch):
     import shutil
+
+    from oddot_connectors import media, media_queue
     target = tmp_path / "oddot/media-v1"
     shutil.copytree(Path(__file__).resolve().parents[1] / "open-platform/media", target)
     monkeypatch.setenv("ODDOT_DATA_HOME", str(tmp_path))
+    media.set_multimodal_enabled("wechat-export", True)
     from zipfile import ZipFile
 
     file = tmp_path / "records.zip"
@@ -166,6 +169,12 @@ def test_weflow_media_scope_before_extraction_and_stable_keys(tmp_path, monkeypa
     write()
     allow = {**SCOPE, "mode": "allow", "peers": ["id:wxid_a"], "group": False}
     assert len(call(file, action="list_chats")["chats"]) == 2
+    assert not media_queue.queue_path().exists()
+    assert call(file, wechatScope=allow)["count"] == 4
+    assert "letter contents" not in str(contents(file))
+    assert media_queue.status()["total_pending"] == 1
+    assert media_queue.drain()["status"]["staged_results"] == 1
+    media_queue.commit_batch()
     assert call(file, wechatScope=allow)["count"] == 4
 
     def cached():
@@ -182,9 +191,10 @@ def test_weflow_media_scope_before_extraction_and_stable_keys(tmp_path, monkeypa
             "concert ticket",
             "video appointment",
             "voice appointment",
-            "letter contents",
         )
     )
+    assert media_queue.get_committed_text("wechat-export", rows[-1][0]) == "letter contents"
+    assert "letter contents" not in str(rows)
     assert all(
         word not in str(rows)
         for word in (

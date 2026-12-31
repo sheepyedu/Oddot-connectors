@@ -697,6 +697,63 @@ def test_sync_command_error_isolation_preserves_existing_snapshot(tmp_path: Path
     assert existing_snap.read_bytes() == b"KEEP_EXISTING_SNAPSHOT"
 
 
+@pytest.mark.parametrize("location", ["cursor", "id", "tombstone", "tool", "error"])
+def test_runtime_credentials_cannot_escape_via_metadata(tmp_path: Path, location: str):
+    pkg = tmp_path / "metadata"
+    pkg.mkdir()
+    secret = "private_value_123"
+    manifest = _make_minimal_manifest(
+        runtime={"type": "sync_command", "command": "python3", "args": ["run.py"], "runtime_hint": "python"},
+        user_config=[{"key": "credential", "type": "secret", "label_en": "Token", "label_zh": "令牌"}],
+    )
+    manifest["permissions"]["process_exec"] = True
+    (pkg / "manifest.json").write_text(json.dumps(manifest))
+    field = {"cursor": "value", "id": "id", "tombstone": "id", "tool": "description", "error": "code"}[location]
+    message = {"type": "record" if location == "id" else location, "name": "list_items", "title": "sample"}
+    (pkg / "run.py").write_text(
+        "import json, sys\n"
+        "value = json.load(sys.stdin)['secrets']['credential']\n"
+        "print(json.dumps({'type': 'batch', 'mode': 'delta'}))\n"
+        f"message = {message!r}\n"
+        f"message[{field!r}] = value\n"
+        "print(json.dumps(message))\n"
+    )
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    target = stage / "snapshot.sqlite3"
+    target.write_bytes(b"prior")
+    _, response = _run_runner({"action": "sync", "package_dir": str(pkg), "staging_dir": str(stage),
+                               "secrets": {"credential": secret}})
+    assert response["ok"] is False and secret not in json.dumps(response)
+    assert response["error"] == ("adapter_error" if location == "error" else "sensitive_metadata")
+    assert target.read_bytes() == b"prior"
+
+
+def test_delta_tombstone_replay_and_restore(tmp_path: Path):
+    first = RUNNER.write_snapshot(tmp_path / "first", [
+        ("a", 10, None, "A", "keep"), ("b", 20, 1, "B", "retire")
+    ], binding="same", cursor="1")
+    second = RUNNER.write_snapshot(tmp_path / "second", [
+        ("a", -50, None, "A", "keep"), ("c", 30, 0, "C", "new")
+    ], previous=first, batch={"mode": "delta"}, deleted={"b"}, binding="same", cursor="2")
+    with closing(sqlite3.connect(second)) as db:
+        assert db.execute("SELECT id,ts FROM events ORDER BY id").fetchall() == [("a", 10), ("c", 30)]
+        assert dict(db.execute("SELECT * FROM changes")) == {"b": "delete", "c": "insert"}
+        assert db.execute("SELECT id FROM tombstones").fetchall() == [("b",)]
+        assert db.execute("SELECT * FROM checkpoint").fetchone() == ("same", "2", "delta")
+    third = RUNNER.write_snapshot(tmp_path / "third", [], previous=second, batch={"mode": "delta"},
+                                  deleted={"b"}, binding="same", cursor="3")
+    with closing(sqlite3.connect(third)) as db:
+        assert not db.execute("SELECT * FROM changes").fetchall()
+        assert db.execute("SELECT id FROM tombstones").fetchall() == [("b",)]
+    restored = RUNNER.write_snapshot(tmp_path / "restored", [("b", 40, 1, "B", "restored")],
+                                     previous=third, batch={"mode": "delta"}, binding="same", cursor="4")
+    with closing(sqlite3.connect(restored)) as db:
+        assert not db.execute("SELECT * FROM tombstones").fetchall()
+        assert db.execute("SELECT count(*) FROM events").fetchone() == (3,)
+        assert db.execute("SELECT * FROM changes").fetchall() == [("b", "insert")]
+
+
 # ---------------------------------------------------------------------------
 # 5. Security Rejections (SSRF, Domain Allowlist, Symlinks, XXE, Secret Leaks, ZIP-Slip, Unsafe HTML)
 # ---------------------------------------------------------------------------

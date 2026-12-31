@@ -24,7 +24,7 @@ def stage_runner(folder, source):
         "messages/engine.py",
     ]
     if source == "feishu":
-        members.append("media.py")
+        members.extend(["media.py", "media_queue.py"])
     members.extend(f"{source}/{path.name}" for path in (BASE / source).glob("*.py"))
     module = "native" if source == "x" else "__main__"
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)

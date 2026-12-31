@@ -6,7 +6,7 @@ Machine-actionable setup, LiveMCP contract & error recovery for wechat-export
 
 - **id**: `wechat-export`
 - **Trust tier**: `community`
-- **Transport & auth**: `local_offline` — Local export file (CSV/JSON/JSONL/ChatLab) or existing local bridge file with explicit chat allowlist
+- **Transport & auth**: `local_offline` — Local export file (CSV/JSON/JSONL/TXT/ZIP/ChatLab) or existing local bridge file with explicit chat allowlist
 - **Secret policy**: `none` (never ask user for tokens, cookies or passwords)
 - **Default import folder**: `~/Documents/Oddot-Imports/wechat-export/`
 - **Kit helper & fixtures**: Bundled `.command` helper script · Sample fixture(s): `sample-wechat-export.jsonl`
@@ -27,6 +27,16 @@ Machine-actionable setup, LiveMCP contract & error recovery for wechat-export
 3. **Confirm & sync**: Verify scope, check the third-party confirmation toggle, and click **Connect and sync**.
 
 4. **Verify receipt & snapshot**: Confirm `receipt.json` timestamp and record count (or valid on-demand connection), verify no `failure` file exists, and spot-check **Recent local records** for properly masked entries.
+
+## Optional multimodal processing
+
+Select a single `.jsonl`, `.json`, `.txt`, `.csv` or `.zip` file, or choose an export directory. For example, keep `messages.jsonl` beside its `media/`, `images/`, `voice/` and `video/` folders. Preserve relative paths. Check the chat list and sync only approved conversations.
+
+Multimodal is off by default for this connector. Text sync works without packs. In its panel, choose Enable multimodal to check Text recognition (OCR), Video frames, Transcription and Rich messages & files. If any pack is missing, click Start download to open Connectors → Media (Media processing) and download missing packs. Multimodal turns on once all four are ready. Choose Disable multimodal for text-only sync.
+
+Your Mac processes one job at a time. Media shows a live pending count per pack. By default, Oddot saves only redacted extracted text and retains no original images, audio or video. Completed results are added in batches as new records for search and Dreaming within your permissions. Turning off Use in Oddot leaves the connection under In use with the switch off. There is no separate Connected tab.
+
+Confirm consent and the current switch setting first. Check the text sync receipt, pending counts and extracted text separately. Pending jobs do not require reauthorization.
 
 ## LiveMCP Tools & Safety Contract
 

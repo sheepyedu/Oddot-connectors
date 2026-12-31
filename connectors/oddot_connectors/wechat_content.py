@@ -6,12 +6,13 @@ import re
 import sys
 import unicodedata
 import xml.etree.ElementTree as ET
+from contextlib import closing
 from pathlib import Path
 
 if not __package__:
     # Only the signed app's module directory. The app invokes this with -I -S -B.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from oddot_connectors.wechat_media import EXTENSIONS, Media
+from oddot_connectors.wechat_media import EXTENSIONS, QueuedMedia
 
 NATIVE = {
     1: "文字",
@@ -223,10 +224,13 @@ def kind_of(row, chatlab=False):
         return None
     if chatlab and native is None:
         return CHATLAB.get(code)
+    if code & 0xFFFFFFFF == 49 and (
+            code >> 32 == 6 or str(row.get("SubType", row.get("sub_type", ""))) == "6"):
+        return "文件"
     return NATIVE.get(code & 0xFFFFFFFF)
 
 
-def render(row, *, chatlab=False, media=None, ref=None, quoted=""):
+def render(row, *, chatlab=False, media=None, ref=None, quoted="", context=None):
     kind = kind_of(row, chatlab)
     if not kind:
         return ""
@@ -255,7 +259,8 @@ def render(row, *, chatlab=False, media=None, ref=None, quoted=""):
             ):
                 if doc.tag == tag or doc.find(tag) is not None:
                     return render(
-                        {**row, "local_type": code}, media=media, quoted=quoted
+                        {**row, "local_type": code}, media=media, quoted=quoted,
+                        ref=ref, context=context,
                     )
             return ""
         text = clean(content)
@@ -271,6 +276,7 @@ def render(row, *, chatlab=False, media=None, ref=None, quoted=""):
         not xml
         and (kind not in ("语音", "图片", "视频") or chatlab)
         and not re.fullmatch(r"\[.{1,12}\]", content)
+        and not (kind in EXTENSIONS and Path(content).suffix.lower()[1:] in EXTENSIONS[kind])
         and not content.startswith(("media/", "./"))
     ):
         parts.append(content)
@@ -295,6 +301,7 @@ def render(row, *, chatlab=False, media=None, ref=None, quoted=""):
     recognized = kind == "语音" and any(
         field(source, *speech_keys) for source in sources
     )
+    paths = set()
     for source in sources:
         for key in (
             "fileName",
@@ -334,15 +341,36 @@ def render(row, *, chatlab=False, media=None, ref=None, quoted=""):
                 "mediaPath",
                 "media_path",
                 "relativePath",
+                "relative_path",
                 "path",
                 "filePath",
+                "file_path",
+                "imagePath",
+                "image_path",
+                "voicePath",
+                "voice_path",
+                "audioPath",
+                "videoPath",
+                "localPath",
+                "local_path",
+                "src",
+                "srcPath",
+                "StrFilePath",
+                "FilePath",
                 "attachment",
             )
             if source is row and not path and not xml:
                 path = content
+            if ((not path or Path(path).suffix.lower()[1:] not in EXTENSIONS[kind])
+                    and (source is not row or len(sources) == 1)):
+                path = field(source, "fileName", "file_name", "filename")
             # An existing voice transcript needs no audio access.
-            if media and not recognized and (path or ref):
-                parts.extend(media.extract(kind, path, ref if source is row else None))
+            if media and not recognized and (path or ref) and path not in paths:
+                args = dict(context or {})
+                if paths and not ref:
+                    args["index"] = len(paths)
+                parts.extend(media.extract(kind, path, ref if source is row else None, **args))
+                paths.add(path)
     forwarded = row.get("forwardedMessages") or row.get("records")
     if kind == "合并转发" and isinstance(forwarded, list):
         parts += [
@@ -402,7 +430,13 @@ def _snapshot(item, media):
             message["transcript"] = _protobuf_bytes(nested, 2).decode("utf-8")
         except (ValueError, IndexError):
             pass
-    return render(message, media=media, ref=item["ref"])
+    ref = item["ref"]
+    if ref and type(message.get("local_type")) is int:
+        ref = dict(ref, local_type=message["local_type"])
+    return render(message, media=media, ref=ref, context={
+        "chat_title": item.get("chat", ""), "sender": item.get("sender", ""),
+        "mine": item.get("mine") if type(item.get("mine")) is bool else None,
+    })
 
 
 def main():
@@ -416,7 +450,7 @@ def main():
         hits = []
         count = 0
         term = request["term"].casefold()
-        for row in read(Path(request["archive"])):
+        for row in read(Path(request["archive"]), persist_queue=False):
             count += 1
             text = row["body"] or ""
             index = text.casefold().find(term)
@@ -434,8 +468,11 @@ def main():
         if not count:
             raise ValueError("empty_transcript")
         return {"ok": True, "rows": hits}
-    media = Media(seconds=request["seconds"])
-    return [_snapshot(item, media) for item in request["batch"]]
+    batch = request["batch"]
+    if not any(item.get("ref") for item in batch):
+        return [_snapshot(item, None) for item in batch]
+    with closing(QueuedMedia("wechat")) as media:
+        return [_snapshot(item, media) for item in batch]
 
 
 if __name__ == "__main__":

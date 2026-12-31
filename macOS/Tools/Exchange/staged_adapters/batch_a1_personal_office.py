@@ -2410,47 +2410,94 @@ def _feishu_local_bytes(cs, f, limit):
     return raw, str(info.st_mtime)
 
 
-def _feishu_media(raw, kind):
-    # Available in the desktop bundle. Standalone imports can still use the
-    # metadata, captions, official transcript and meeting artifacts.
-    import subprocess
-    try:
-        from oddot_connectors import media
-        from oddot_connectors.feishu.content import extract
-        if media.KINDS.get(kind) not in media.installed():
-            return ""
-        return extract(raw, kind, "")
-    except (ImportError, OSError, ValueError, subprocess.SubprocessError):
-        return ""
+_FEISHU_MEDIA = {
+    **dict.fromkeys((".m4a", ".ogg", ".wav", ".mp3", ".aac", ".flac"), "transcribe"),
+    **dict.fromkeys((".mp4", ".mov", ".m4v", ".webm"), "frames"),
+    **dict.fromkeys((".png", ".jpg", ".jpeg", ".webp", ".heic"), "ocr"),
+    **dict.fromkeys((".pdf", ".docx", ".xlsx", ".pptx"), "document"),
+}
 
 
-_FEISHU_MEDIA = (".m4a", ".ogg", ".wav", ".mp3", ".mp4", ".mov")
+def _feishu_attachment_paths(value, depth=0, *, allow_string=False):
+    if depth > 6:
+        return
+    if isinstance(value, str):
+        if allow_string and Path(value).suffix.lower() in _FEISHU_MEDIA:
+            yield value
+    elif isinstance(value, list):
+        for item in value[:64]:
+            yield from _feishu_attachment_paths(item, depth + 1, allow_string=allow_string)
+    elif isinstance(value, dict):
+        for field in ("content", "body", "blocks"):
+            if isinstance(value.get(field), (dict, list)):
+                yield from _feishu_attachment_paths(value[field], depth + 1)
+        for field in (
+            "path", "relative_path", "relativePath", "file_path", "filePath", "local_path", "localPath",
+            "media_path", "mediaPath", "audio_path", "video_path", "image_path", "recording_path",
+            "attachment_path", "attachment_paths", "media_paths", "attachment", "attachments", "media",
+            "images", "image", "files", "file", "audio", "video", "recording", "artifacts", "resources",
+            "src", "audio_file", "video_file", "image_file",
+        ):
+            if field in value:
+                yield from _feishu_attachment_paths(value[field], depth + 1, allow_string=True)
 
 
-def _parse_feishu_local(cs, scope):
-    folder = Path(scope).expanduser().is_dir()
-    files = _collect_local_files(cs, scope, (".json", ".jsonl", ".ndjson") + _FEISHU_MEDIA)
+def _feishu_publish_media(jobs, rows, packs):
+    from oddot_connectors import media_queue
+
+    accepted = {row[0] for row in rows}
+    candidates = []
+    for key, stamp, mine, title, _ in rows:
+        for index, (pack, locator) in enumerate(jobs.get(key, ())):
+            candidates.append({
+                "source_ref": f"{key}:attachment:{index}", "pack": pack,
+                "media_kind": media_queue.PACK_KINDS[pack], "locator": locator,
+                "message_time_ms": stamp, "chat_title": title, "mine": mine,
+            })
+    media_queue.reconcile(
+        "feishu-workspace", candidates,
+        retain=lambda ref, pack, scope: pack not in packs and ref.rpartition(":attachment:")[0] in accepted,
+    )
+
+
+def _parse_feishu_local(cs, scope, packs, jobs):
+    from oddot_connectors.wechat_media import DirectoryMediaLoader
+
+    selected = Path(scope).expanduser().absolute()
+    if ".." in selected.parts:
+        _raise(cs, "scope")
+    folder = selected.is_dir()
+    root = selected if folder else selected.parent
+    loader = DirectoryMediaLoader(root)
+    files = _collect_local_files(cs, scope, (".json", ".jsonl", ".ndjson") + tuple(_FEISHU_MEDIA))
     groups = {}
-    remaining = 6
-    deadline = time.monotonic() + 100
+    referenced = set()
     count = 0
-    for path in files:
+    # Process exported records first so a referenced file is not indexed twice.
+    for path in sorted(files, key=lambda p: p.suffix.lower() in _FEISHU_MEDIA):
         suffix = path.suffix.lower()
         if suffix in _FEISHU_MEDIA:
-            # Never open a path taken from the JSON. In directory mode only
-            # explicitly named meeting exports are eligible, not arbitrary media.
-            if folder and not path.stem.lower().startswith(("minutes-", "vc-")):
+            relative = str(path.absolute().relative_to(root))
+            pack = _FEISHU_MEDIA[suffix]
+            if str(path.absolute()) in referenced:
                 continue
-            raw, fallback = _feishu_local_bytes(cs, path, 16 << 20)
-            kind = "video" if suffix in (".mp4", ".mov") else "audio"
-            rendered = ""
-            if remaining and time.monotonic() < deadline:
-                remaining -= 1
-                rendered = _feishu_media(raw, kind)
-            rec = {"id": hashlib.sha256(raw).hexdigest(), "title": path.name,
-                   "content": rendered or "[仅录制信息]"}
-            entries = _feishu_content_rows(cs, rec, "local", fallback, "vc" if kind == "video" else "minutes")
-            groups[entries[0][0]] = entries
+            if folder and not path.stem.lower().startswith(("minutes-", "vc-", "feishu-", "doc-")):
+                continue
+            loc = loader.locator(relative)
+            if not loc:
+                if not folder:
+                    _raise(cs, "size")
+                continue
+            fallback = str(loc["mtime"] / 1_000_000_000)
+            category = {"frames": "vc", "transcribe": "minutes"}.get(pack, "doc")
+            label = {"frames": "[视频]", "transcribe": "[语音]", "ocr": "[图片]", "document": "[文件]"}[pack]
+            rec = {"id": hashlib.sha256(relative.encode()).hexdigest(), "title": path.name,
+                   "type": suffix[1:], "content": label}
+            entries = _feishu_content_rows(cs, rec, "local", fallback, category)
+            key = entries[0][0]
+            groups[key] = entries
+            if pack in packs:
+                jobs[key] = [(pack, loc)]
             count += len(entries)
             if count > 5000:
                 _raise(cs, "size")
@@ -2467,6 +2514,24 @@ def _parse_feishu_local(cs, scope):
         except (ValueError, RecursionError):
             _raise(cs, "format")
         for kind, rec, tenant in _feishu_records(loaded):
+            if rec.get("deleted") or rec.get("is_deleted") or rec.get("private") is True:
+                continue
+            attached = {}
+            local = DirectoryMediaLoader(path.absolute().parent)
+            for name in _feishu_attachment_paths(rec):
+                if len(attached) >= 64:
+                    break
+                # Resolve exactly the referenced path. A basename must not
+                # authorize searching unrelated sibling directories.
+                loc = local.locator(name, siblings=False)
+                if not loc and local.root != root:
+                    loc = loader.locator(name, siblings=False)
+                if loc:
+                    attached[loc["path"]] = (_FEISHU_MEDIA[Path(name).suffix.lower()], loc)
+            if attached and kind == "task" and not any(rec.get(k) for k in ("guid", "task_guid", "summary")):
+                kind = "doc"
+            if attached and kind == "doc" and not rec.get("title") and not rec.get("name"):
+                rec = dict(rec, title=Path(next(iter(attached))).name)
             if kind == "calendar":
                 entries = [_feishu_build_calendar_entry(cs, rec, tenant, fallback)]
             elif kind == "task":
@@ -2475,8 +2540,15 @@ def _parse_feishu_local(cs, scope):
                 entries = _feishu_content_rows(cs, rec, tenant, fallback, kind)
             if entries and entries[0]:
                 key = entries[0][0]
+                if attached:
+                    labels = {"frames": "[视频]", "transcribe": "[语音]", "ocr": "[图片]", "document": "[文件]"}
+                    hints = " ".join(dict.fromkeys(labels[pack] for pack, _ in attached.values()))
+                    if len(hints) + len(entries[0][4]) < 1500:
+                        entries[0] = (*entries[0][:4], hints + "\n" + entries[0][4])
                 count += len(entries) - len(groups.get(key, ()))
                 groups[key] = entries
+                referenced.update(attached)
+                jobs[key] = [(pack, loc) for pack, loc in attached.values() if pack in packs]
             if count > 5000:
                 _raise(cs, "size")
     if not groups:
@@ -2494,7 +2566,7 @@ def _feishu_flatten(cs, groups):
     return rows
 
 
-def _feishu_api_get(cs, path, headers, params=None, *, api_base=FEISHU_API_BASE, transport_raw=None, allow_scope_skip=False, transcript=False, image=False):
+def _feishu_api_get(cs, path, headers, params=None, *, api_base=FEISHU_API_BASE, transport_raw=None, allow_scope_skip=False, transcript=False):
     uri = api_base + path
     if params:
         uri = uri + "?" + url.urlencode({k: v for k, v in params.items() if v is not None and v != ""})
@@ -2517,8 +2589,6 @@ def _feishu_api_get(cs, path, headers, params=None, *, api_base=FEISHU_API_BASE,
     if not 200 <= status < 300:
         _raise(cs, "api")
     raw = _maybe_gunzip(cs, raw, resp_headers)
-    if image and not raw.lstrip().startswith(b"{"):
-        return {"text": _feishu_media(raw, "image")}
     if transcript and not raw.lstrip().startswith(b"{"):
         try:
             return {"transcript": raw.decode("utf-8-sig")}
@@ -2630,13 +2700,13 @@ def _feishu_id(cs, value):
     return value
 
 
-def _feishu_read_content(cs, get, kind, ident, metadata, skipped, *, images=False):
+def _feishu_read_content(cs, get, kind, ident, metadata, skipped, *, images=None):
     """Follow only typed, selected API resources. Never dereference a returned URL."""
     ident = _feishu_id(cs, ident)
 
-    def optional(path, params=None, *, transcript=False, image=False):
+    def optional(path, params=None, *, transcript=False):
         try:
-            return get(path, params, transcript=transcript, image=image)
+            return get(path, params, transcript=transcript)
         except _FeishuScopeDenied:
             skipped.add("transcript" if transcript else kind + " content")
         except _failure_cls(cs) as exc:
@@ -2650,7 +2720,7 @@ def _feishu_read_content(cs, get, kind, ident, metadata, skipped, *, images=Fals
             return ""
         path = f"/docx/v1/documents/{token}"
         text = _feishu_text(optional(path + "/raw_content").get("content"))
-        if not images:
+        if images is None:
             return text
         blocks = optional(path + "/blocks", {"page_size": 100})
         if blocks.get("has_more"):
@@ -2662,10 +2732,11 @@ def _feishu_read_content(cs, get, kind, ident, metadata, skipped, *, images=Fals
             key = img.get("token")
             description = _feishu_text(img.get("caption"))
             if isinstance(key, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", key):
-                output = optional(f"/drive/v1/medias/{key}/download", image=True)
-                description += " " + _feishu_text(output.get("text"))
+                images.append(key)
             if description.strip():
                 text += "\n[配图] " + description.strip()
+            elif isinstance(key, str) and key in images:
+                text += "\n[图片]"
         return text
 
     if kind == "minutes":
@@ -2746,19 +2817,22 @@ def _feishu_reuse_times(cs, rows, observed, snapshot):
         return
 
 
-def feishu_workspace_sync(cs, token, scope="", *, transport_raw=None, prior_snapshot=None):
+def feishu_workspace_sync(cs, token, scope="", *, transport_raw=None, prior_snapshot=None, pending_media=None):
     """Read a local export or selected Feishu Workspace resources using GET only."""
     scope_str = str(scope or "").strip()
     _reject_non_http_url_scheme(cs, scope_str)
-    if _looks_like_local_path(scope_str, (".json", ".jsonl", ".ndjson") + _FEISHU_MEDIA):
-        return _parse_feishu_local(cs, scope_str)
+    from oddot_connectors import media
+    installed = media.available_packs("feishu-workspace")
+    jobs = {}
+    if pending_media is not None:
+        pending_media.append(lambda accepted: _feishu_publish_media(jobs, accepted, installed))
+    if _looks_like_local_path(scope_str, (".json", ".jsonl", ".ndjson") + tuple(_FEISHU_MEDIA)):
+        rows = _parse_feishu_local(cs, scope_str, installed, jobs)
+        if pending_media is None:
+            _feishu_publish_media(jobs, rows, installed)
+        return rows
 
     tenant, modules = _parse_feishu_api_scope(cs, scope_str)
-    try:
-        from oddot_connectors import media
-        installed = media.installed()
-    except ImportError:
-        installed = set()
     if "ocr" not in installed:
         modules.discard("images")
     expand_bodies = "bodies" in modules and "document" in installed
@@ -2864,31 +2938,35 @@ def feishu_workspace_sync(cs, token, scope="", *, transport_raw=None, prior_snap
     details = {}
     partial = set()
     budget = 48
-    image_budget = 6
     deadline = time.monotonic() + 100
 
-    def get_detail(path, params=None, *, transcript=False, image=False):
-        nonlocal budget, image_budget
-        if image:
-            if image_budget <= 0:
-                _raise(cs, "size")
-            image_budget -= 1
+    def get_detail(path, params=None, *, transcript=False):
+        nonlocal budget
         if budget <= 0 or time.monotonic() >= deadline:
             _raise(cs, "size")
         budget -= 1
         return _feishu_api_get(
             cs, path, headers, params, api_base=api_base, transport_raw=transport_raw,
-            allow_scope_skip=True, transcript=transcript, image=image,
+            allow_scope_skip=True, transcript=transcript,
         )
+
+    def schedule_images(entries, images):
+        if entries and images:
+            jobs[entries[0][0]] = [
+                ("ocr", dict(kind="feishu_drive_media", token=block, api_base=api_base))
+                for block in dict.fromkeys(images[:100])
+            ]
 
     # Process explicitly requested objects before the bounded Drive listing.
     for selector in sorted(m for m in modules if "=" in m):
         kind, ident = selector.split("=", 1)
         try:
+            images = [] if "images" in modules and kind in ("docx", "wiki") else None
             category, record = _feishu_read_content(
-                cs, get_detail, kind, ident, {}, partial, images="images" in modules and kind in ("docx", "wiki")
+                cs, get_detail, kind, ident, {}, partial, images=images
             )
             entries = _feishu_content_rows(cs, record, tenant, now_iso, category)
+            schedule_images(entries, images)
             if entries:
                 details[entries[0][0]] = entries
             succeeded_modules.append(kind)
@@ -2917,9 +2995,10 @@ def feishu_workspace_sync(cs, token, scope="", *, transport_raw=None, prior_snap
                         ident = doc.get("token")
                         if f"{kind}={ident}" in modules:
                             continue
+                        images = [] if "images" in modules else None
                         if expand_bodies and kind in ("docx", "wiki") and ident and not doc.get("deleted") and not doc.get("private"):
                             try:
-                                _, doc = _feishu_read_content(cs, get_detail, kind, ident, doc, partial, images="images" in modules)
+                                _, doc = _feishu_read_content(cs, get_detail, kind, ident, doc, partial, images=images)
                             except _FeishuScopeDenied:
                                 partial.add("wiki")
                             except _failure_cls(cs) as exc:
@@ -2927,6 +3006,7 @@ def feishu_workspace_sync(cs, token, scope="", *, transport_raw=None, prior_snap
                                     raise
                                 partial.add("docs")
                         entries = _feishu_content_rows(cs, doc, tenant, now_iso, "doc")
+                        schedule_images(entries, images)
                         if entries:
                             details[entries[0][0]] = entries
                 page_token = drive_data.get("next_page_token") or drive_data.get("page_token")
@@ -2981,6 +3061,8 @@ def feishu_workspace_sync(cs, token, scope="", *, transport_raw=None, prior_snap
                 f"已同步模块：{', '.join(sorted(succeeded_modules))}（租户：{tenant}）",
             )
         )
+    if pending_media is None:
+        _feishu_publish_media(jobs, rows, installed)
     return rows
 
 

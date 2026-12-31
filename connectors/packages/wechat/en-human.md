@@ -10,7 +10,7 @@ To look up a message, choose a chat file you exported. For scheduled updates, Ho
 
 3. On the WeChat card in Oddot, turn on Use in Oddot at the top right. Search chats and Connect WeChat will appear below. If you’ve synced before, the button says Sync now. To come back later, open Import → Imported → WeChat.
 
-4. In Oddot, click Search chats → Choose archive. Select an authorized ChatLab JSON/JSONL, WeFlow JSON, WeChat TXT or ZIP export, enter part of a message and click Search. To try a sample, extract a copy of the ZIP in Finder and select `example.chatlab.json`. Searching for 展览 should return one example. For file searches, you’re all set.
+4. In Oddot, click Search chats → Choose archive. Select an authorized ChatLab JSON/JSONL, WeFlow JSON, WeChat TXT or ZIP export. Enter part of a message and click Search. To try a sample, extract a copy of the ZIP in Finder and select `example.chatlab.json`. Copy a short phrase from the first message into Search to find one example. For file searches, you’re all set.
 
 5. In Oddot, if a local reader is already configured, open Search chats → Snapshot. Click Use snapshot first if a file is selected. Check the last sync time and search for a familiar message. If you have yet to create a snapshot, continue to step 6.
 
@@ -24,7 +24,7 @@ To look up a message, choose a chat file you exported. For scheduled updates, Ho
 
 ## Permissions
 
-1. In the Mac file picker, select the archive you want to search. If prompted, check that Oddot is requesting access and click Allow. Searching an archive requires access only to the selected file.
+1. In the Mac file picker, select the archive you want to search. If prompted, check that Oddot is requesting access and click Allow. For text-only search, Oddot needs access only to the selected file.
 
 2. In Oddot, if the local reader is unavailable or its authorization has expired, ask the person who set it up to check the installation and authorization. The ZIP supplies the connector and its guides. The reader is set up separately. You can still search a file using step 4.
 
@@ -40,7 +40,15 @@ Archive search accepts ChatLab JSON/JSONL, WeFlow JSON, WeChat TXT and ZIP files
 
 Scheduled sync updates the snapshot. Memory reviews follow their own schedule and check for changes. To see when you sent messages, enable Include in Dreaming and Home search. Open Review → Activity by hour → Sources, select WeChat sent in Review sources and click Done. The chart counts messages sent and received in selected chats.
 
-Search quotes, forwarded conversations, file names, cards, transcripts, image text and video captions. A selected JSON or TXT file never grants access to adjacent files. Include media in a ZIP or an authorized snapshot for local recognition. Images use local OCR. Video and voice decoding require local tools, and speech recognition requires a local model. For missing, unsupported or oversized attachments (over 16 MiB), available text and message type remain searchable. Nothing downloads media or models. With Dreaming enabled, excerpts may include recognized text.
+## Multimodal processing and local cache
+
+Multimodal is off by default. Text sync and search work without packs. In the WeChat panel, choose Enable multimodal to check four local packs under Connectors → Media (Media processing). These are Text recognition (OCR), Video frames, Transcription and Rich messages & files. If any are missing, click Start download to open Media and download them. Multimodal turns on when all four are ready. Choose Disable multimodal for text only.
+
+For an export directory, use Choose archive to select the JSONL file inside it. Keep the relative paths in the records and the corresponding `media/`, `images/`, `voice/` or `video/` folders beside the JSONL file. With multimodal on, make sure you have permission to read those attachments too. Existing text and message types remain searchable when an attachment is missing, too large or unreadable.
+
+Your Mac processes one item at a time. Media shows a live pending count per pack. Oddot keeps a persistent cache of redacted converted text and by default stores no original images, audio or video. Results from authorized snapshots are added in batches as new records for search and Dreaming, subject to your permissions. Searching an archive does not grant access for Dreaming.
+
+Turning off Use in Oddot leaves the connection in place under In use with the switch off. There is no separate Connected tab.
 
 ## Verification
 

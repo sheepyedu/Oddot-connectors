@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import closing
 from pathlib import Path
 
 if __package__:
@@ -236,7 +237,45 @@ def _label(value, raw):
     return _clean(value, 64)
 
 
-def _rows(items, limit, chat=""):
+def _media_ref(msg, session, ts):
+    """Use the selected reader's fixed plaintext export, never a path from RPC."""
+    peer = msg.get("session") or session
+    if not isinstance(peer, str) or not peer or len(peer) > 512:
+        return None
+    ref = msg.get("ref") if isinstance(msg.get("ref"), dict) else msg
+    server = ref.get("server_id", ref.get("server", 0))
+    local = ref.get("local_id", ref.get("local", 0))
+    if not all(re.fullmatch(r"-?\d{1,19}", str(n)) for n in (server, local)):
+        return None
+    shard = ref.get("shard") or ref.get("db_name")
+    if not (server or local) or (not shard and not server):
+        return None
+    options = [
+        Path(os.environ["ODDOT_WECHAT_DECRYPTED_DIR"]).expanduser()
+        if os.environ.get("ODDOT_WECHAT_DECRYPTED_DIR") else None,
+        STATE / "snapshot",
+        Path.home() / ".local/share/oddot-wechat-bridge/decrypted",
+        Path.home() / ".local/share/wechat-mcp/decrypted",
+    ]
+    base = next((p for p in options if p and p.is_absolute() and (p / "message").is_dir()), None)
+    if not base:
+        return None
+    if not shard:
+        files = list((base / "message").glob("message_[0-9]*.db"))
+        if len(files) != 1:
+            return None
+        shard = files[0].name
+    table = "Msg_" + hashlib.md5(peer.encode(), usedforsecurity=False).hexdigest()
+    return {"base": str(base), "shard": shard, "table": table, "peer": peer,
+                "server": int(server), "local": int(local), "time": ts}
+
+
+def _rows(items, limit, chat="", session=""):
+    with closing(wechat_content.QueuedMedia("wechat", transient=True)) as media:
+        return _render_rows(items, limit, chat, session, media)
+
+
+def _render_rows(items, limit, chat, session, media):
     rows = []
     for msg in items[:limit]:
         # Never infer ownership from a label or follow a path supplied by the reader.
@@ -247,24 +286,31 @@ def _rows(items, limit, chat=""):
             continue
         if type(ts) is not int or not 0 < ts < 10**10:
             raise ReaderError("invalid_response")
-        body = _clean(wechat_content.render(msg), 240)
+        title = chat or _label(msg.get("chat_name"), msg.get("session"))
+        sender = _label(msg.get("sender"), msg.get("sender_wxid"))
+        mine = msg.get("mine") if type(msg.get("mine")) is bool else None
+        ref = _media_ref(msg, session, ts) if media.capabilities else None
+        body = _clean(wechat_content.render(
+            msg, media=media, ref=ref, context={"chat_title": title, "sender": sender, "mine": mine}
+        ), 240)
         if body:
             rows.append(
                 {
                     "time": ts,
                     "body": body,
-                    "chat": chat or _label(msg.get("chat_name"), msg.get("session")),
-                    "sender": _label(msg.get("sender"), msg.get("sender_wxid")),
-                    "mine": msg.get("mine") if type(msg.get("mine")) is bool else None,
+                    "chat": title,
+                    "sender": sender,
+                    "mine": mine,
                 }
             )
     return {"ok": True, "rows": rows}
 
 
-def _import_scope():
+def _import_scope(state=None):
     """Apply the desktop selection to CLI lookups as well as local searches."""
-    path = STATE / "import-scope.json"
-    if STATE.is_symlink():
+    state = STATE if state is None else state
+    path = state / "import-scope.json"
+    if state.is_symlink():
         raise ReaderError("storage_error")
     try:
         info = path.lstat()
@@ -383,7 +429,7 @@ def _scoped_query(action, query, limit, choice, deadline, scope):
         if msg.get("session", sessions[choice]) == sessions[choice]
         and _included(scope, sessions[choice], msg.get("is_group") is True)
     ]
-    return _rows(messages, limit, chat=matches[0]["name"])
+    return _rows(messages, limit, chat=matches[0]["name"], session=sessions[choice])
 
 
 def _perform(action, query, limit, choice, *, cached=False):

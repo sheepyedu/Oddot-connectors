@@ -1,5 +1,7 @@
 """Feishu history and incremental reconciliation."""
 
+from __future__ import annotations
+
 import concurrent.futures
 import contextlib
 import fcntl
@@ -8,13 +10,18 @@ import os
 import sqlite3
 import tempfile
 import time
+from importlib.util import find_spec
 from pathlib import Path
 
-from .. import filter_gate
+from .. import accounts, filter_gate, media
 from .content import Enrichment
 from .extra import supplement
 from .query import Reader
 from .transport import DEFAULT_HOME, OfficialCLI, Problem, Transport
+
+# Legacy detached reader.pyz packages only the text reader and media.py.
+# Never fall back to an interpreter or modules outside that isolated payload.
+HAS_QUEUE = find_spec("oddot_connectors.media_queue") is not None
 
 
 def atomic(path, value):
@@ -110,8 +117,12 @@ def save(db, m, cid, uid):
 class FeishuConnector(Reader):
     """Each application/user pair owns a separate directory."""
 
-    def __init__(self, home=DEFAULT_HOME, transport: Transport | None = None):
+    def __init__(self, home=DEFAULT_HOME, transport: Transport | None = None, *, source=None):
         super().__init__(home)
+        slot = self.home.parent.name
+        self.source = media.canonical_source(source or (slot if accounts.batch_provider(slot) == "feishu" else None) or (
+            accounts.active if accounts.provider == "feishu" else "feishu"
+        ))
         if transport is None and (self.home/"use-token").exists():
             from ..auth import load
             from .oauth import get_token
@@ -181,10 +192,14 @@ class FeishuConnector(Reader):
                     db.execute("UPDATE chats SET active=0")
                     db.commit()
             atomic(old, cfg)
+            selected = (ids if all_chats else set(include)) - set(exclude)
+            if HAS_QUEUE and self.db.exists():
+                from .. import media_queue
+                media_queue.reconcile(self.source, (), retain=lambda ref, pack, scope: scope in selected)
             return {
                 "connected": True,
                 "scope": cfg["scope"],
-                "selected": len((ids if all_chats else set(include)) - set(exclude)),
+                "selected": len(selected),
             }
 
     def sync(self, full=False):
@@ -219,7 +234,9 @@ class FeishuConnector(Reader):
         app, uid, name = self.transport.identity()
         if not uid or uid != cfg["user"] or app != cfg["app"]:
             raise Problem("wrong_profile")
-        self.enrichment = Enrichment(self.transport)
+        self.enrichment = Enrichment(self.transport, source=self.source, home=self.home)
+        if not HAS_QUEUE:
+            self.enrichment.capabilities = set()
         end = int(time.time())
         self.db.touch(mode=0o600, exist_ok=True)
         with contextlib.closing(sqlite3.connect(self.db, timeout=30)) as db:
@@ -255,8 +272,7 @@ class FeishuConnector(Reader):
                         (c["p2p_target_id"], c["name"]),
                     )
             db.execute("INSERT OR REPLACE INTO people VALUES(?,?)", (uid, name))
-            # Retry only through the authorized message API. Never persist raw
-            # attachment keys, credentials or bodies in the work queue.
+            # Migrate due legacy retries through the authorized message API.
             db.execute("""DELETE FROM media_pending WHERE NOT EXISTS (
                 SELECT 1 FROM messages m JOIN chats c ON m.chat=c.id WHERE m.id=media_pending.id
                 AND m.updated=media_pending.rev AND c.active AND NOT m.deleted)""")
@@ -317,20 +333,23 @@ class FeishuConnector(Reader):
                 if (full or cid == audit_id) and not errs:
                     db.execute("INSERT OR REPLACE INTO audits VALUES(?,?)", (cid, end))
             db.commit()
+            errors = extra + [e for _, es in result for e in es]
+            if HAS_QUEUE and not errors:
+                self.enrichment.publish(db)
             total = db.execute("SELECT count(*) FROM messages").fetchone()[0]
             return {
                 "chats": len(chats),
                 "seen": sum(n for n, _ in result),
                 "new": total - before,
-                "errors": extra + [e for _, es in result for e in es],
+                "errors": errors,
                 "total": total,
             }
 
     def save_batch(self, db, rows, cid, uid):
         if any(m.get("chat_id") != cid for m in rows):
             raise Problem("chat_mismatch")
-        # The hook, gateway and SQLite all see the same final text. No raw
-        # attachment bytes or resource identifiers cross that boundary.
+        # Never send resource identifiers to a filter. Schedule only after its decision.
+        originals = {m["message_id"]: m for m in rows}
         rows = [dict(m, body=self.enrichment.render(m, db)) for m in rows]
         kept, dropped = filter_gate.apply_filter(
             filter_gate.root_for(self.home), "feishu", rows, scope=uid, record_type="message",
@@ -356,6 +375,9 @@ class FeishuConnector(Reader):
             db.executemany("DELETE FROM checked WHERE id=?", ((key,) for key in dropped))
         for m in kept:
             save(db, m, cid, uid)
+            if (self.enrichment.capabilities and not m.get("deleted")
+                    and m["msg_type"] in ("audio", "image", "media", "video", "file", "post")):
+                self.enrichment.collect(originals[m["message_id"]], db, uid)
 
     def pull(self, c, uid, end, full, shared=None):
         cid = c["chat_id"]

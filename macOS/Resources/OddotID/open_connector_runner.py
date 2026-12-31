@@ -447,6 +447,27 @@ def scrub_secrets(text: str, secret_values: list[str] | tuple[str, ...] = ()) ->
     return out
 
 
+def _check_metadata(values, secret_values) -> None:
+    """Reject echoed credentials where substitution would corrupt IDs, cursors or tool schemas."""
+    secrets = [s for s in secret_values if isinstance(s, str) and s]
+    if not secrets:
+        return
+
+    def check(value):
+        if isinstance(value, str):
+            if any(value == s or (len(s) >= 4 and s in value) for s in secrets):
+                raise RunnerError("sensitive_metadata", "Credential found in connector metadata")
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                check(key)
+                check(item)
+        elif isinstance(value, (tuple, list, set)):
+            for item in value:
+                check(item)
+
+    check(values)
+
+
 def apply_redaction(
     text: str,
     rules: list[str] | tuple[str, ...] | set[str],
@@ -2209,6 +2230,7 @@ def action_stdio_list(
             if not cursor:
                 break
         tools = _normalize_mcp_tools(all_raw_tools)
+        _check_metadata((tools, server_info), filtered_secrets.values())
     return {
         "ok": True,
         "connector_id": manifest["id"],
@@ -2723,6 +2745,7 @@ def action_sync(
     else:
         raise RunnerError("unsupported_runtime", "Unsupported runtime type: %s" % rtype)
 
+    _check_metadata((new_cursor, deleted, [row[0] for row in events], mcp_tools), secret_values)
     snapshot_path = write_snapshot(staging_dir, events, mcp_tools=mcp_tools, previous=previous,
                                    batch=batch, binding=binding, cursor=new_cursor, deleted=deleted)
     with closing(sqlite3.connect(snapshot_path.as_uri() + "?mode=ro", uri=True)) as db:
@@ -3945,8 +3968,12 @@ def main() -> int:
         return 0
     except RunnerError as exc:
         safe_detail = scrub_secrets(exc.detail, secret_values)
+        code = exc.code
+        if (not re.fullmatch(r"[a-z0-9_]{1,48}", code)
+                or any(secret in code for secret in secret_values)):
+            code = "adapter_error"
         sys.stdout.write(
-            json.dumps({"ok": False, "error": exc.code, "detail": safe_detail}, ensure_ascii=False) + "\n"
+            json.dumps({"ok": False, "error": code, "detail": safe_detail}, ensure_ascii=False) + "\n"
         )
         return 0
     except json.JSONDecodeError:

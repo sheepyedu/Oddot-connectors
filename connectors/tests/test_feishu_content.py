@@ -11,12 +11,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from oddot_connectors import media, media_queue
+from oddot_connectors.feishu import FeishuConnector, Problem, UserTokenHTTP, content
+from oddot_connectors.feishu.transport import MAX_RESOURCE, OfficialCLI
 from test_batch_a1_personal_office import KITS_DIR, a1, cs
 from test_feishu import Fake
 from test_hooks_filter import gateway as filter_server  # noqa: F401
-
-from oddot_connectors.feishu import FeishuConnector, Problem, UserTokenHTTP, content
-from oddot_connectors.feishu.transport import MAX_RESOURCE, OfficialCLI
 
 
 def message(mid, kind, fields, **kwargs):
@@ -92,6 +92,8 @@ def test_enrichment_is_gated_cached_and_revoked(tmp_path, monkeypatch, request):
     gateway.configure("feishu")
     c = FeishuConnector(tmp_path / "feishu", api)
     c.bind(include=["oc_a"])
+    media.set_multimodal_enabled("feishu", True)
+    monkeypatch.setattr("oddot_connectors.feishu.sync.OfficialCLI", lambda _: api)
     monkeypatch.setattr(content, "NATIVE", Path(__file__))
 
     def local(args, *, cwd, timeout, **kwargs):
@@ -100,11 +102,15 @@ def test_enrichment_is_gated_cached_and_revoked(tmp_path, monkeypatch, request):
         assert path.name == "input" and timeout <= 20
         if kind == "audio" and path.read_bytes().startswith(b"c "):
             return subprocess.CompletedProcess(args, 0, stdout=b"")
-        text = {"audio": "语音转写", "image": "截图识别", "media": "视频关键帧"}[kind]
+        text = {"audio": "语音转写", "image": "截图识别", "video": "视频关键帧"}[kind]
         return subprocess.CompletedProcess(args, 0, stdout=text.encode())
 
     monkeypatch.setattr(content.subprocess, "run", local)
     assert c.sync()["new"] == 6
+    assert not api.downloads
+    assert media_queue.drain(limit=4)["status"]["staged_results"] == 4
+    media_queue.commit_batch()
+    assert c.sync(full=True)["new"] == 0
     assert api.downloads == [
         ("a", "file_a", "file"),
         ("b", "img_b", "image"),
@@ -112,11 +118,10 @@ def test_enrichment_is_gated_cached_and_revoked(tmp_path, monkeypatch, request):
         ("d", "file_d", "file"),
     ]
     payload = json.dumps(gateway.calls, ensure_ascii=False)
+    for mid, term in zip("abcd", ("语音转写", "截图识别", "视频关键帧", "说明书")):
+        assert term in payload and not c.search(keyword=term)
+        assert term in media_queue.get_committed_text("feishu", mid)
     for term in (
-        "语音转写",
-        "截图识别",
-        "视频关键帧",
-        "说明书",
         "评审卡片",
         "评审通过",
         "报价确认",
@@ -135,6 +140,7 @@ def test_enrichment_is_gated_cached_and_revoked(tmp_path, monkeypatch, request):
     gateway.decide = lambda row: row["id"] not in ("c", "q")
     c.sync(full=True)
     assert not c.search(keyword="视频关键帧") and not c.search(keyword="报价确认")
+    assert not media_queue.get_committed_text("feishu", "c")
     api.items[0]["deleted"] = True
     c.sync()
     assert not c.search(keyword="语音转写")
@@ -187,8 +193,9 @@ def test_fallback_and_office_attachment(tmp_path, monkeypatch):
     assert c.search(keyword="语音")[0]["text"] == "[语音] 7000 ms"
     assert c.search(keyword="图片") and all(mid != "b" for mid, _, _ in api.downloads)
     assert c.search(keyword="demo.mp4") and not (tmp_path / "demo.mp4").exists()
-    assert c.search(keyword="说明书")
+    assert not api.downloads and c.search(keyword="notes.txt")
     reader = content.Enrichment(api)
+    assert "说明书" in reader.render(api.items[3])
 
     def timed_out(*args):
         raise subprocess.TimeoutExpired("read", 1)
@@ -366,11 +373,13 @@ def test_workspace_export_and_gateway(tmp_path, monkeypatch, request, capsys):
 
 
 def test_opt_in_embedded_images_and_local_recordings(tmp_path, monkeypatch):
-    def analyze(raw, kind, suffix):
+    def analyze(raw, kind, suffix, **kwargs):
         assert raw in (b"synthetic", b"synthetic2")
         return {"image": "图中单价", "audio": "录音转写", "video": "录制画面"}[kind]
 
     monkeypatch.setattr(content, "extract", analyze)
+    media.set_multimodal_enabled("feishu-workspace", True)
+    monkeypatch.setattr(media_queue, "_drive_media", lambda loc, home: b"synthetic")
     calls = []
 
     def respond(uri, headers, body, method):
@@ -392,13 +401,23 @@ def test_opt_in_embedded_images_and_local_recordings(tmp_path, monkeypatch):
     rows = cs.feishu_workspace_sync(
         "dummy-read", "docx=D,images", transport_raw=respond
     )
-    assert "图中单价" in rows[0][4] and len(calls) == 4
+    assert "Body" in rows[0][4] and len(calls) == 3
+    assert all("/download" not in uri for uri in calls)
+    assert media_queue.drain()["status"]["staged_results"] == 1
+    media_queue.commit_batch()
+    assert media_queue.get_committed_text("feishu-workspace", rows[0][0] + ":attachment:0") == "图中单价"
     (tmp_path / "minutes-demo.m4a").write_bytes(b"synthetic")
     (tmp_path / "vc-demo.mp4").write_bytes(b"synthetic2")
     (tmp_path / "unrelated.mp4").write_bytes(b"must not be opened")
     (tmp_path / "vc-symlink.mp4").symlink_to(tmp_path / "unrelated.mp4")
     rows = cs.feishu_workspace_sync("", str(tmp_path))
-    assert len(rows) == 2 and "录音转写" in str(rows) and "录制画面" in str(rows)
+    assert len(rows) == 2 and "录音转写" not in str(rows) and "录制画面" not in str(rows)
+    assert media_queue.drain(limit=10)["status"]["staged_results"] == 2
+    media_queue.commit_batch()
+    with closing(media_queue.connect()) as db:
+        assert {row[0] for row in db.execute("SELECT extracted_text FROM results")} == {
+            "录音转写", "录制画面"
+        }
 
 
 def test_kit_preserves_grouped_meetings_and_wiki(tmp_path):
@@ -528,6 +547,6 @@ esac
 
 
 @pytest.fixture(autouse=True)
-def installed_media_packs(monkeypatch):
-    from oddot_connectors import media
+def installed_media_packs(tmp_path, monkeypatch):
+    monkeypatch.setenv("ODDOT_DATA_HOME", str(tmp_path))
     monkeypatch.setattr(media, "installed", lambda *a: set(media.PINS))

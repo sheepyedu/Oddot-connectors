@@ -8,7 +8,7 @@ from pathlib import Path as P
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
-base=P("catalog/0.11")
+base=P("catalog/0.11-7")
 entries=json.loads((base/"index.json").read_text())
 v2=json.loads((base/"index-v2.json").read_text())["connectors"]
 official={row["id"]:row["sha256"] for row in entries}

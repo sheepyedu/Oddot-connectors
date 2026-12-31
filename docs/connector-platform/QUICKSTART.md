@@ -390,73 +390,103 @@ my-demo/
 }
 ```
 
-极简 `adapter/server.py`（零外部依赖的最小 JSON-RPC 2.0 MCP Server）：
+在 `adapter/server.py` 中实现只读工具。Runner 发送逐行 JSON-RPC 请求，初始化后发出 `notifications/initialized` 通知。示例用 `tools/list` 声明工具，在 `tools/call` 时校验参数并打开目录。每次检索最多检查 200 个 Markdown 文件，返回前 5 篇匹配的文件及行号。请只选择愿意交给助手读取的 UTF-8 笔记目录。
 
 ```python
 #!/usr/bin/env python3
-"""Minimal read-only stdio MCP server for local Markdown files."""
+"""Read-only Markdown search for macOS. One JSON-RPC message per line."""
 import json
 import os
+import stat
 import sys
 from pathlib import Path
 
-ROOT = Path(os.environ.get("WIKI_ROOT", ".")).resolve()
+TOOL = {
+    "name": "search_wiki",
+    "description": "Search local Markdown notes by keyword (read-only).",
+    "inputSchema": {
+        "type": "object",
+        "properties": {"query": {"type": "string", "minLength": 1, "maxLength": 128}},
+        "required": ["query"],
+        "additionalProperties": False,
+    },
+    "annotations": {"readOnlyHint": True, "destructiveHint": False},
+}
 
 
-def search_notes(query: str) -> str:
-    if not ROOT.is_dir() or ROOT.is_symlink():
-        return "Invalid wiki directory."
-    hits = []
-    q = query.lower().strip()
-    for p in sorted(ROOT.rglob("*.md"))[:200]:
-        if p.is_symlink() or not p.is_file() or p.stat().st_size > 2 * 1024 * 1024:
-            continue
-        text = p.read_text(encoding="utf-8", errors="ignore")
-        if q in p.name.lower() or q in text.lower():
-            hits.append(f"## {p.relative_to(ROOT)}\n{text[:400]}")
-        if len(hits) >= 5:
-            break
-    return "\n\n---\n\n".join(hits) or "No matching notes found."
+def search_notes(query):
+    root = Path(os.environ.get("WIKI_ROOT", ""))
+    # Check the selected path before following any link. Never fall back to cwd.
+    if not root.is_absolute() or root == Path(root.anchor) or ".." in root.parts or root.is_symlink():
+        raise ValueError
+    root_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        hits, scanned = [], 0
+        needle = query.strip().casefold()
+        for base, dirs, files, fd in os.fwalk(".", dir_fd=root_fd, follow_symlinks=False):
+            dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+            for name in sorted(files):
+                if name.startswith(".") or not name.lower().endswith(".md"):
+                    continue
+                if scanned >= 200:
+                    return "\n\n".join(hits + ["Search stopped at 200 files."])
+                scanned += 1
+                info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                    continue
+                flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+                with os.fdopen(os.open(name, flags, dir_fd=fd), "rb") as stream:
+                    if not os.path.samestat(info, os.fstat(stream.fileno())):
+                        raise OSError
+                    data = stream.read(2 * 1024 * 1024 + 1)
+                if len(data) > 2 * 1024 * 1024:
+                    continue
+                for number, line in enumerate(data.decode("utf-8-sig").splitlines(), 1):
+                    if needle in line.casefold() or (number == 1 and needle in name.casefold()):
+                        hits.append(f"{Path(base) / name}:{number}  {line[:400]}")
+                        break
+                if len(hits) == 5:
+                    return "\n\n".join(hits)
+        return "\n\n".join(hits) or "No matching notes found."
+    finally:
+        os.close(root_fd)
 
 
-for raw in sys.stdin:
-    raw = raw.strip()
-    if not raw:
-        continue
-    req = json.loads(raw)
-    req_id = req.get("id")
+def reply(req):
     method = req.get("method")
     if method == "initialize":
-        result = {
+        return {"result": {
             "protocolVersion": "2025-06-18",
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "markdown-wiki-mcp", "version": "1.0.0"},
-        }
-    elif method == "tools/list":
-        result = {
-            "tools": [
-                {
-                    "name": "search_wiki",
-                    "description": "Search local Markdown notes by keyword (read-only).",
-                    "inputSchema": {
-                        "type": "object",
-                        "properties": {"query": {"type": "string"}},
-                        "required": ["query"],
-                    },
-                    "annotations": {"readOnlyHint": True},
-                }
-            ]
-        }
-    elif method == "tools/call":
-        args = (req.get("params") or {}).get("arguments") or {}
-        text = search_notes(str(args.get("query", "")))
-        result = {"content": [{"type": "text", "text": text}]}
-    elif req_id is None:
+        }}
+    if method == "tools/list":
+        return {"result": {"tools": [TOOL]}}
+    if method != "tools/call":
+        return {"error": {"code": -32601, "message": "Method not found"}}
+
+    params = req.get("params")
+    if not isinstance(params, dict) or params.get("name") != TOOL["name"]:
+        return {"error": {"code": -32602, "message": "Expected search_wiki"}}
+    args = params.get("arguments")
+    query = args.get("query") if isinstance(args, dict) else None
+    if not isinstance(query, str) or not query.strip() or len(query) > 128 or set(args) != {"query"}:
+        return {"error": {"code": -32602, "message": "Expected one nonblank query (1-128 characters)"}}
+    try:
+        text, failed = search_notes(query), False
+    except (OSError, ValueError):
+        text, failed = "Select a readable wiki_dir without symlinks and check UTF-8 notes.", True
+    return {"result": {"content": [{"type": "text", "text": text}], "isError": failed}}
+
+
+for raw in sys.stdin:
+    try:
+        req = json.loads(raw)
+    except json.JSONDecodeError:
+        print(json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}), flush=True)
         continue
-    else:
-        print(json.dumps({"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": "Method not found"}}), flush=True)
-        continue
-    print(json.dumps({"jsonrpc": "2.0", "id": req_id, "result": result}, ensure_ascii=False), flush=True)
+    if isinstance(req, dict) and "id" in req:
+        print(json.dumps({"jsonrpc": "2.0", "id": req["id"], **reply(req)}, ensure_ascii=False), flush=True)
 ```
 
 ---
@@ -619,7 +649,7 @@ oddot-connector validate . --json
 通过 `open_connector_runner.py` 在隔离临时目录中真实试跑你的连接器：
 
 ```bash
-# 自动发现 samples/ 下的样例并在临时 staging 目录生成 snapshot.sqlite3 进行验证
+# declarative 和 sync_command 未指定 scope 或文件配置时可自动发现 samples/ 下的样例
 oddot-connector test .
 
 # 按需传入配置、密钥、scope 或对 remote_mcp 启用真实联网探测
@@ -634,13 +664,49 @@ oddot-connector test . \
 - `--config '<json>'`：传入 `user_config` 非敏感键值对 JSON
 - `--secrets '<json>'`：传入敏感凭据 JSON（测试结束后不落盘）
 - `--scope '<str>'`：指定 scope 字符串或样例文件路径
-- `--live`：对 `remote_mcp` 执行真实联网握手（默认对公网 `remote_mcp` 走安全 dry-run）
+- `--live`：对 `remote_mcp` 执行真实联网握手。对于带 URL 的声明式订阅，跳过自动选择的包内样例。显式选择的本地文件仍优先。没有样例的 RSS 默认会联网。
 - `--json`：输出结构化 JSON 测试报告
 
 试跑会自动验证：
 1. `declarative` / `sync_command` 产出的记录已写入原子 `snapshot.sqlite3` 的 `events(id, ts, mine, title, body)` 表（`ts` 为 UTC Unix **毫秒**时间戳）
 2. 声明的 `permissions.redaction` 规则（如手机号 `138****5678`、取件码 `[REDACTED]`）已生效
-3. 若为 `stdio_mcp`（或 `--live` 下的 `remote_mcp`），执行 `initialize` + `tools/list` 握手，输出每个工具的风险分级与 SHA-256 摘要
+3. 对 `stdio_mcp` 及使用 `--live` 的 `remote_mcp`，执行 `initialize` 和 `tools/list`，输出每个工具的风险分级与 SHA-256 摘要。
+
+### 验证形态 C 的实际检索结果
+
+**CLI 的 `test` 会检查 MCP 握手、工具发现和快照，不会调用 `tools/call`。** 当前 Runner 先校验必填路径。目录不存在时返回 `invalid_source_path`。工具发现成功仅表示目录可访问、服务可列出工具。请继续用实际查询验证笔记内容。
+
+按「环境准备」将仓库的 `connectors/open-platform` 加入 `PATH`，在含有上述 `manifest.json` 和 `adapter/server.py` 的连接器源码目录运行下面的命令。它在临时目录写入一篇合成笔记，先运行 CLI 测试，再让同一仓库的 Runner 通过 `stdio_call` 发出真实的 `tools/call` 请求。
+
+```bash
+python3 - <<'PY'
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+cli = Path(shutil.which("oddot-connector")).resolve()
+runner = cli.parents[2] / "macOS/Resources/OddotID/open_connector_runner.py"
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder).resolve()
+    (root / "field.md").write_text("# 观测记录\n蓝桉小组周四在南堤会合。\n", encoding="utf-8")
+    config = {"wiki_dir": str(root)}
+    subprocess.run([cli, "test", ".", "--config", json.dumps(config), "--json"], check=True)
+    request = {
+        "action": "stdio_call", "package_dir": str(Path.cwd()), "config": config,
+        "tool": "search_wiki", "arguments": {"query": "蓝桉"},
+    }
+    raw = subprocess.check_output([sys.executable, runner], input=json.dumps(request), text=True)
+    response = json.loads(raw)
+    print(raw)
+    assert response["ok"] and not response["result"]["isError"]
+    assert "field.md:2  蓝桉小组周四在南堤会合。" in response["result"]["content"][0]["text"]
+PY
+```
+
+第一份报告应列出风险为 `read` 的 `search_wiki`。第二份报告应包含 `field.md:2` 和命中原文。Runner 返回 `ok: true` 仅表示调用流程完成，还要检查 `result.isError`。必填目录未设置会得到 `missing_file`，选错类型、不可读或所选目录本身为符号链接会得到 `invalid_source_path`。工具名错误、漏传检索词或只传空白时，服务端返回 JSON-RPC `-32602`，Runner 将其报告为 `mcp_error`。
 
 ---
 

@@ -959,14 +959,17 @@ def run_connector_test(
                 }
 
         if rtype in ("declarative", "sync_command") and not eff_scope:
-            sample = _discover_sample_file(pkg_dir, manifest)
-            if sample is not None:
-                sample_abs = str(sample.resolve())
-                eff_scope = sample_abs
-                # Populate matching file config field if unset
-                for field in manifest.get("user_config") or []:
-                    if field.get("type") in ("file", "directory") and field["key"] not in cfg:
-                        cfg[field["key"]] = sample_abs
+            # A bundled sample must not override the developer's selected RSS or file.
+            fields = [f for f in manifest.get("user_config") or [] if f.get("type") in ("file", "directory")]
+            chosen = next((cfg[f["key"]] for f in fields if cfg.get(f["key"])), None)
+            if chosen:
+                eff_scope = str(chosen)
+            elif not (live and manifest["runtime"].get("url")):
+                sample = _discover_sample_file(pkg_dir, manifest)
+                if sample is not None:
+                    eff_scope = str(sample.resolve())
+                    for field in fields:
+                        cfg.setdefault(field["key"], str(sample.resolve().parent) if field["type"] == "directory" else eff_scope)
         elif eff_scope and not eff_scope.startswith(("http://", "https://")) and Path(eff_scope).exists():
             eff_scope = str(Path(eff_scope).resolve())
 
@@ -1013,6 +1016,7 @@ def run_connector_test(
                 "ok": True,
                 "connector_id": manifest["id"],
                 "runtime_type": rtype,
+                **({"verification": "tool_discovery_only"} if rtype in ("stdio_mcp", "remote_mcp") else {}),
                 "events_count": len(ev_rows),
                 "sample_events": [
                     {"id": r[0], "ts": r[1], "title": r[3], "body": r[4][:120]} for r in ev_rows[:5]
@@ -1044,6 +1048,8 @@ def cmd_test(args: argparse.Namespace) -> int:
             if report.get("mode") == "remote_mcp_dry_run":
                 print("  Remote MCP dry-run verified: %s (domains: %s)" % (report["endpoint"], ", ".join(report["domains"])))
             else:
+                if report.get("verification") == "tool_discovery_only":
+                    print("  MCP tool discovery only. No tool was called or data access verified.")
                 print("  Events written to snapshot.sqlite3: %d" % report.get("events_count", 0))
                 for ev in report.get("sample_events") or []:
                     print("    - %s: %s" % (ev["id"], ev["title"]))
@@ -2240,7 +2246,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--config", help="JSON object of config values")
     p_test.add_argument("--secrets", help="JSON object of secret values")
     p_test.add_argument("--scope", help="Optional scope string or sample file path")
-    p_test.add_argument("--live", action="store_true", help="Perform live network sync for remote_mcp")
+    p_test.add_argument("--live", action="store_true", help="Connect to remote MCP or skip automatic samples for URL sources")
     p_test.add_argument("--json", action="store_true", help="Output JSON")
     p_test.set_defaults(func=cmd_test)
 

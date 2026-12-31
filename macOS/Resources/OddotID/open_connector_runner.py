@@ -955,6 +955,20 @@ def _has_auth_headers(headers: dict[str, str]) -> bool:
     return False
 
 
+def _connector_tls_context() -> ssl.SSLContext:
+    # The embedded macOS Python runs with -I -S, outside the developer's venv.
+    # Only use the host bundle's CA store. Never load roots from an imported package.
+    ctx = ssl.create_default_context()
+    runner = Path(__file__).resolve()
+    resources = runner.parent.parent
+    if (runner.parent.name == "OddotID" and resources.name == "Resources"
+            and resources.parent.name == "Contents" and resources.parent.parent.suffix == ".app"):
+        ca = resources / "Connector" / "dependencies" / "certifi" / "cacert.pem"
+        if ca.is_file() and not ca.is_symlink() and resources in ca.resolve().parents:
+            ctx.load_verify_locations(cafile=str(ca))
+    return ctx
+
+
 def _http_fetch(
     raw_url: str,
     network_domains: list[str],
@@ -970,7 +984,7 @@ def _http_fetch(
     current_url = raw_url
     req_headers = dict(headers or {})
     req_headers.setdefault("User-Agent", "Oddot-Open-Connector/2.0")
-    ssl_ctx = ssl.create_default_context()
+    ssl_ctx = _connector_tls_context()
 
     for _attempt in range(MAX_REDIRECTS + 1):
         parsed, pinned_ip = validate_url_with_pin(current_url, network_domains, local_network)
@@ -1016,7 +1030,11 @@ def _http_fetch(
             current_url = next_url
         except urllib.error.HTTPError as exc:
             raise RunnerError("http_error", "HTTP status %d" % exc.code) from None
-        except urllib.error.URLError:
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, ssl.SSLCertVerificationError):
+                raise RunnerError("certificate_error", "TLS certificate verification failed") from None
+            if isinstance(exc.reason, ssl.SSLError):
+                raise RunnerError("tls_error", "TLS handshake failed") from None
             raise RunnerError("network_error", "Network request failed") from None
         except TimeoutError:
             raise RunnerError("timeout", "HTTP request timed out") from None
@@ -1378,6 +1396,9 @@ def _parse_rss_atom_xml(raw_bytes: bytes) -> list[dict]:
             for child in list(node):
                 tag = _local_tag(child.tag)
                 val = "".join(child.itertext()).strip()
+                if tag == "title":
+                    # RSS titles may still contain HTML entities after XML/CDATA decoding.
+                    val = html_lib.unescape(val)
                 if tag in ("description", "encoded", "content"):
                     val = _clean_html_text(val)
                 if tag not in rec or not rec[tag]:
@@ -1405,6 +1426,8 @@ def _parse_rss_atom_xml(raw_bytes: bytes) -> list[dict]:
                     rec["author"] = author_name
                 else:
                     val = "".join(child.itertext()).strip()
+                    if tag == "title" and child.get("type") == "html":
+                        val = _clean_html_text(val)
                     if tag in ("summary", "content"):
                         val = _clean_html_text(val)
                     rec[tag] = val
@@ -3850,6 +3873,28 @@ def validate_package(path: Path) -> tuple[list[str], list[str]]:
 # Request Dispatch & Main Entry Point
 # ---------------------------------------------------------------------------
 
+def _check_stdio_paths(manifest: dict, config: dict) -> None:
+    """Do not report a working source if tools/list ignored a missing input."""
+    for field in manifest.get("user_config") or []:
+        kind = field.get("type")
+        if kind not in ("file", "directory"):
+            continue
+        path = config.get(field["key"])
+        if path is None or path == "":
+            if field.get("required"):
+                raise RunnerError("missing_file", "Select the required file or directory")
+            continue
+        try:
+            if isinstance(path, str) and os.path.isabs(path):
+                target = Path(path)
+                valid = target.is_dir() if kind == "directory" else target.is_file()
+                if valid and not target.is_symlink() and os.access(path, os.R_OK | (os.X_OK if kind == "directory" else 0)):
+                    continue
+        except (ValueError, OSError):
+            pass
+        raise RunnerError("invalid_source_path", "Select an existing readable file or directory")
+
+
 def handle_request(req: dict) -> dict:
     if not isinstance(req, dict):
         raise RunnerError("invalid_request", "Request must be a JSON object")
@@ -3910,6 +3955,9 @@ def handle_request(req: dict) -> dict:
     scope = str(req.get("scope") or "")
     cursor = req.get("cursor")
     clipboard_text = req.get("clipboard_text")
+
+    if manifest["runtime"]["type"] == "stdio_mcp":
+        _check_stdio_paths(manifest, config)
 
     if action == "stdio_list":
         timeout_s = float(req.get("timeout_s") or DEFAULT_STDIO_CALL_TIMEOUT_S)

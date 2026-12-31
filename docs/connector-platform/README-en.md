@@ -282,6 +282,10 @@ oddot-connector diff-permissions ./v1.0.0/manifest.json ./v1.1.0/manifest.json
 oddot-connector pack . -o hackernews-feed.oddotpkg [--no-auto-guide] [--json]
 ```
 
+For RSS, explicit file selections take priority over bundled samples. Use `--live` with no file or scope to test the URL. A feed without a sample may access the network even without this flag. The runner connects directly and validates the server certificate.
+
+A successful stdio MCP test verifies local path selection and tool discovery. It does not invoke a tool. Check `verification: tool_discovery_only`, then test a read-only call with a known result as shown in the [walkthrough](QUICKSTART.md#验证形态-c-的实际检索结果).
+
 ### 5. Modular Hot-Updates & Incremental v1 -> v2 Upgrades
 
 - **Modular Hot-Updates**: Connector updates ship independently of Oddot desktop app releases. Bump `version` (SemVer) and merge your PR -> `publish-catalog.yml` updates `index-v2.json`, `.oddotpkg`, and optional Ed25519 signature sidecar `packages/<id>.oddotpkg.sig` -> Oddot detects the update and runs an automatic **Permission Diff Check**:

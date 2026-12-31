@@ -1854,3 +1854,70 @@ def test_p1_9_p2_1_converted_outputs_and_all_examples_pass_ci_audit_and_aizuri_h
     # 5. check_distribution.py requires OddotID/open_connector_runner.py
     dist_src = (REPO_ROOT / "connectors" / "tools" / "check_distribution.py").read_text(encoding="utf-8")
     assert "open_connector_runner" in dist_src
+
+
+def test_bundled_runner_extends_ca_store_without_disabling_verification(tmp_path, monkeypatch):
+    import ssl
+    resources = tmp_path / "Oddot.app/Contents/Resources"
+    ca = resources / "Connector/dependencies/certifi/cacert.pem"
+    ca.parent.mkdir(parents=True)
+    ca.touch()
+    loaded = []
+    monkeypatch.setattr(ssl.SSLContext, "load_verify_locations", lambda self, cafile: loaded.append(cafile))
+    monkeypatch.setattr(RUNNER, "__file__", str(resources / "OddotID/open_connector_runner.py"))
+    ctx = RUNNER._connector_tls_context()
+    assert loaded == [str(ca)]
+    assert ctx.check_hostname and ctx.verify_mode == ssl.CERT_REQUIRED
+    ca.unlink()
+    assert RUNNER._connector_tls_context().check_hostname
+    assert len(loaded) == 1
+
+
+def test_real_rss_title_entities_and_atom_text():
+    rss = b"<rss><channel><item><title><![CDATA[BepiColombo&#039;s arrival]]></title></item></channel></rss>"
+    assert RUNNER._parse_rss_atom_xml(rss)[0]["title"] == "BepiColombo's arrival"
+    atom = b'<feed><entry><title type="html">A &amp;amp; B</title></entry><entry><title>3 &lt; 4</title></entry></feed>'
+    assert [x["title"] for x in RUNNER._parse_rss_atom_xml(atom)] == ["A & B", "3 < 4"]
+
+
+def test_explicit_local_feed_overrides_cli_sample(tmp_path):
+    feed = tmp_path / "local news.xml"
+    feed.write_text("<rss><channel><item><guid>local</guid><title>Local news</title></item></channel></rss>")
+    ok, result = CLI.run_connector_test(EXAMPLES_DIR / "hn-rss-declarative", config={"local_feed_file": str(feed)})
+    assert ok and result["events_count"] == 1 and result["sample_events"][0]["title"] == "Local news", result
+
+
+@pytest.mark.parametrize("kind", ["file", "directory"])
+def test_stdio_preflight_rejects_missing_wrong_type_and_link(tmp_path, kind):
+    doc = tmp_path / "test.md"
+    doc.touch()
+    good, wrong = (doc, tmp_path) if kind == "file" else (tmp_path, doc)
+    link = tmp_path / "link"
+    link.symlink_to(good)
+    field = {"key": "src", "type": kind, "required": True}
+    spec = {"user_config": [field]}
+    RUNNER._check_stdio_paths(spec, {"src": str(good)})
+    for path in [wrong, tmp_path / "missing", link, "relative"]:
+        with pytest.raises(RUNNER.RunnerError) as exc:
+            RUNNER._check_stdio_paths(spec, {"src": str(path)})
+        assert exc.value.code == "invalid_source_path"
+    with pytest.raises(RUNNER.RunnerError):
+        RUNNER._check_stdio_paths(spec, {})
+    field["required"] = False
+    RUNNER._check_stdio_paths(spec, {"src": ""})
+
+
+def test_cli_live_feed_does_not_substitute_sample(monkeypatch):
+    calls = []
+    def record(payload):
+        calls.append(payload)
+        return 1, {"ok": False, "error": "test_stop_before_network"}
+    monkeypatch.setattr(CLI, "_run_runner_subprocess", record)
+    CLI.run_connector_test(EXAMPLES_DIR / "hn-rss-declarative", live=True)
+    assert calls[0]["scope"] == "" and not calls[0]["config"].get("local_feed_file")
+
+
+def test_cli_reports_discovery_only():
+    ok, result = CLI.run_connector_test(EXAMPLES_DIR / "sqlite-mcp-stdio")
+    assert ok and result["verification"] == "tool_discovery_only"
+    assert len(result["mcp_tools"]) == 4

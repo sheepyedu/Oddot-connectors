@@ -236,7 +236,7 @@
 | 字段 | 类型 | 必填 | 说明 |
 | :--- | :--- | :---: | :--- |
 | `type` | `string` | 是 | 固定 `"stdio_mcp"`（须同时声明 `permissions.process_exec: true`） |
-| `command` | `string` | 是 | 可执行命令名或包内相对路径（如 `"python3"`、`"npx"`、`"uvx"`、`"adapter/server.py"`；禁止包外绝对路径） |
+| `command` | `string` | 是 | 固定命令名 `python3`、`node`、`npx`、`uvx`，或包内可执行文件的相对路径。禁止使用绝对路径或动态占位符 |
 | `args` | `string[]` | 否 | 启动参数数组（最多 64 项）；允许 `${config.key}`，**严禁将 `${secret.key}` 放入 `command` 或 `args`** |
 | `cwd` | `string` | 否 | 包内相对工作目录（默认连接器安装根目录，禁止 `..` 与软链） |
 | `env` | `object` | 否 | 注入子进程的隔离环境变量键值表，支持 `${config.key}` 与 `${secret.key}` |
@@ -264,6 +264,39 @@
 
 > [!WARNING]
 > 使用 `npx` 或 `uvx` 时，**务必固定精确版本号**（如 `@scope/pkg@1.4.2` 或 `pkg==0.6.2`），避免供应链漂移导致用户机器执行未审核的最新版本。
+
+#### 子进程启动与消息分帧
+
+`stdio_mcp` 和 `sync_command` 都直接启动子进程（`shell=False`）。`runtime_hint` 只说明运行环境，不会扩展命令白名单。执行 `python3 adapter/server.py` 这类包内脚本时，Runner 使用自己的 Python 解释器并启用 `-I -B`。请在隔离模式下验证依赖导入，避免依赖当前目录或用户的 `PYTHONPATH`。
+
+`stdio_mcp` 的 `file` 和 `directory` 控件应传入现有、可读、类型匹配的绝对路径，目录还须可进入。必填项不能留空。即使能成功列出工具，也要用合成数据执行一次只读调用，确认服务端确实读取了所选文件或目录。
+
+**服务端必须能逐行读取请求。** [公开 Runner](../../macOS/Resources/OddotID/open_connector_runner.py) 的 `StdioMCPClient` 按以下方式收发 JSON-RPC 2.0 消息。
+
+| 方向 | 格式 |
+| --- | --- |
+| Runner → 服务端 stdin | 每个请求或通知是一行 UTF-8 JSON，以 `\n` 结束。Runner 不发送 `Content-Length` 头，服务端不能等到 EOF 才开始处理。 |
+| 服务端 stdout → Runner | 推荐每个响应一行 JSON 并立即刷新缓冲区。也可使用 `Content-Length: N\r\n\r\n` 后接恰好 N 个 UTF-8 正文字节，长度不计头部。调试日志写到 stderr，避免输出大量日志或凭据。 |
+
+#### 版本协商与工具调用
+
+Runner 为每次工具发现或调用启动独立进程。服务端不能依赖前一次 `tools/list` 留下的内存状态。以下是一次列出工具的最小交互，依次为请求、响应、通知、请求、响应。实际通信按上表区分方向。
+
+```jsonl
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"oddot-open-connector","version":"2.0.0"}}}
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"demo","version":"1.0.0"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"lookup","description":"Look up a note","inputSchema":{"type":"object"}}]}}
+```
+
+- Runner 在 `initialize` 提议 `2025-06-18`。支持该版本时，在 `result.protocolVersion` 返回相同值。当前 Runner 收到成功响应就发送 `notifications/initialized`，不会验证返回版本或改用其他版本重试。仅支持其他版本的服务端应先验证兼容性。客户端声明的能力为空，不要依赖客户端提供采样等回调。
+- 通知没有 `id`，无需应答。请求必须回传原数字 `id`，字符串 `"1"` 无法匹配数字 `1`。出现协议错误时返回含同一 `id` 的 JSON-RPC `error` 对象。
+- `tools/list` 首次参数为 `{}`。有后续页时返回 `result.nextCursor`，Runner 将它作为下一次请求的 `params.cursor`，最多请求 20 页。常规同步只列出工具并生成目录，CLI 试跑的 `verification: "tool_discovery_only"` 表示尚未执行工具。
+- 调用工具时，初始化完成后直接发送 `tools/call`，例如 `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"lookup","arguments":{}}}`。服务端可返回 `{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"Found"}]}}`。
+- 初始化的等待时间上限为 20 秒，若请求超时更短则用较短值。初始化和列出工具的单条响应上限为 8 MiB。调用工具时，整条响应及 Runner 重新序列化的 `result` 各限 512 KiB。
+
+可参照 [SQLite 示例服务端](../../connectors/open-platform/examples/sqlite-mcp-stdio/adapter/server.py) 的握手与输出代码。示例的 `SQLITE_MCP_FORCE_LSP_FRAMING=1` 只影响响应分帧。
 
 ---
 
@@ -322,10 +355,10 @@
 | 字段 | 类型 | 必填 | 说明 |
 | :--- | :--- | :---: | :--- |
 | `type` | `string` | 是 | 固定 `"sync_command"`（须同时声明 `permissions.process_exec: true`） |
-| `command` | `string` | 是 | 可执行命令名或包内相对路径（如 `"python3"`、`"node"`、`"adapter/sync.py"`） |
+| `command` | `string` | 是 | 固定命令名 `python3`、`node`、`npx`、`uvx`，或包内可执行文件的相对路径。禁止使用绝对路径或动态占位符 |
 | `args` | `string[]` | 否 | 启动参数数组（最多 64 项；凭据通过 `stdin` 传递，严禁放进 `command` 或 `args`） |
 | `runtime_hint` | `string` | 否 | 运行时提示枚举：`"python"` \| `"node"` \| `"shell"` \| `"binary"` |
-| `timeout_s` | `integer` | 否 | 单次同步最大执行秒数（`1`–`600`，默认 `60`） |
+| `timeout_s` | `integer` | 否 | 适配器子进程的执行秒数上限（`1`–`600`）。省略时沿用 Runner 请求的超时，默认 `60` 秒 |
 | `redaction` | `string[]` | 否 | 写入快照前自动执行的 PII 脱敏规则列表 |
 
 完整 `runtime` JSON 示例：
@@ -343,6 +376,8 @@
 }
 ```
 
+使用文件选择器时，在 `user_config` 声明 `type: "file"` 的字段，在 `permissions.filesystem` 声明 `user_selected`。适配器从 `config` 的对应键读取路径，自行检查扩展名、大小、路径组件和软链。`sync_command` 的 [Schema](../../connectors/open-platform/schemas/oddot-connector-v2.schema.json) 不接受 `runtime.file_extensions`、`runtime.cwd` 或 `runtime.env`。子进程具有本机执行能力，权限声明不能代替适配器中的访问检查。
+
 #### 标准 Oddot JSONL Sync Protocol（`oddot.sync.v1`）交互时序
 
 ```mermaid
@@ -353,24 +388,25 @@ sequenceDiagram
     participant DB as snapshot.sqlite3 (原子提交)
 
     Host->>KC: 读取 open-{id} 对应凭据（仅限 user_config 声明的 secret 键）
-    Host->>Adapter: 启动进程并向 stdin 写入 1 行 oddot.sync.v1 JSON
-    loop 逐条同步数据
+    Host->>Adapter: 向 stdin 写入 1 个 oddot.sync.v1 JSON 对象并关闭输入
+    Adapter-->>Host: stdout 批次头 batch
+    loop 每页零条或多条数据
         Adapter-->>Host: stdout: {"type":"record","id":...,"title":...,"body":...,"time":...,"mine":...}
     end
     opt 增量游标更新
         Adapter-->>Host: stdout: {"type":"cursor","value":"..."}
     end
-    alt 发生可预期错误
-        Adapter-->>Host: stdout: {"type":"error","code":"...","message":"..."}
-        Host->>Host: 保留上次成功的 snapshot.sqlite3 与 receipt.json，返回脱敏后的错误详情
-    else 进程以退出码 0 正常结束
+    alt 结构化错误、非零退出、超时或校验失败
+        Host->>Host: 放弃本页，保留上次成功的快照与游标
+    else 进程以退出码 0 结束且整页校验通过
         Host->>Host: 执行 permissions.redaction ∪ runtime.redaction PII 脱敏
-        Host->>DB: 写入 events(id, ts[ms], mine, title, body) 并 os.replace() 原子替换
-        Host->>Host: 更新同步回执与 cursor 状态
+        Host->>DB: 将事件、变更和游标写入同一临时数据库，再原子替换
     end
 ```
 
 #### 1) `stdin` 请求载荷（宿主 → 适配器，单条 UTF-8 JSON）
+
+一次进程调用处理一页。读到 EOF 后解析单个对象（Python 可用 `json.load(sys.stdin)`）。输入末尾不保证有换行。Runner 收集子进程的全部输出后再解析，写出一行不代表该行已提交。
 
 ```json
 {
@@ -394,43 +430,48 @@ sequenceDiagram
 - `scope`：范围字符串或用户选中的输入路径（无值时为 `""`）。
 - `config`：用户在原生表单填写的非敏感配置键值对象。
 - `secrets`：仅包含 `user_config` 中声明为 `type: "secret"` 的键所对应的运行期凭据（**严禁打印到 stdout/stderr 或写入磁盘**）。
-- `cursor`：上次成功同步输出的游标字符串（首次同步或全量刷新时为 `null`）。
+- `cursor` 为上次成功提交的游标字符串。初次调用或无法沿用上次身份时为 `null`。适配器必须能从空游标重建数据，重试同一页也应保持相同记录 ID。
 - `package_dir`：连接器安装目录绝对路径（便于适配器读取随包静态资源；适配器不得直接写入 `snapshot.sqlite3`，快照由宿主统一原子写入）。
 
 #### 2) `stdout` 响应流（适配器 → 宿主，每行 1 个 UTF-8 JSON 对象）
 
-支持以下消息类型（**任何调试日志请输出至 `stderr`，切勿污染 `stdout`**）：
+**每次调用只输出一页，第一行声明一个 `batch`。** 下面一页更新一条记录、撤回另一条记录，并在成功后保存游标。每行独立编码为 JSON，正文里的换行使用 JSON 转义。调试信息只写到 `stderr`，各输出通道均不得泄露凭据。
 
-- **数据记录（`record`）**：
-  ```json
-  {"type":"record","id":"order-20261230-01","title":"咖啡消费小票","body":"美式咖啡 ¥18.00 · 门店：科技园店","time":"2026-12-30T08:15:00Z","mine":true}
-  ```
-  - `id`（string，必填）：单源内稳定去重主键
-  - `title`（string，必填）：事件标题
-  - `body`（string，必填）：正文内容
-  - `time`（string | number，可选，也兼容 `ts` 键）：支持 ISO-8601、RFC-2822、`YYYY-MM-DD[ HH:MM:SS]`、ICS 时间或 Unix 秒/毫秒（统一由宿主转为 UTC Unix **毫秒**写入 `events.ts`）
-  - `mine`（boolean | integer | string，可选）：是否属于用户本人发出的消息/动作（归一化为 `1`、`0` 或 `NULL`）
-- **增量游标（`cursor`，可选）**：
-  ```json
-  {"type":"cursor","value":"2026-12-30T08:15:00Z"}
-  ```
-  > 规范写法为 `{"type": "cursor", "value": "..."}`；`"state"` 仅作为兼容别名接收，新开发适配器请一律输出 `{"type": "cursor", "value": "..."}`。
-- **非致命警告（`warning`，可选）**：
-  ```json
-  {"type":"warning","message":"Skipped 2 malformed rows"}
-  ```
-- **动态工具声明（`tool`，可选）**：
-  ```json
-  {"type":"tool","name":"lookup_entry","description":"Lookup entry by ID","inputSchema":{"type":"object"}}
-  ```
-- **结构化错误（`error`，可选）**：
-  ```json
-  {"type":"error","code":"rate","message":"Upstream API returned HTTP 429; retry after 60s"}
-  ```
+```jsonl
+{"type":"batch","mode":"delta"}
+{"type":"record","id":"order-01","title":"咖啡消费小票","body":"美式咖啡 ¥18.00","time":"2026-12-30T08:15:00Z","mine":true}
+{"type":"delete","id":"order-02"}
+{"type":"cursor","value":"page-7"}
+```
+
+**按数据完整性选择模式。** 下面的行为以宿主提供同一来源的上次快照为前提。
+
+| `batch.mode` | 合并与撤回 | 游标 |
+| --- | --- | --- |
+| `delta` | 按 ID 新增或完整覆盖。只有显式 `delete` 才撤回，空页保留原数据。适合分页。 | 整页成功后保存新值。 |
+| `partial` | 只合并已确认的数据，保留其余记录，禁止 `delete`。 | 默认忽略本页新游标。仅在有可靠断点时用 `{"type":"batch","mode":"partial","checkpoint":true}`。 |
+| `snapshot` | 全量对账，撤回本页未包含的旧记录，禁止 `delete`。只用于完整结果。 | 整页成功后保存新值。 |
+
+当旧快照非空，且全量结果为空或少于旧记录数的一半时，Runner 要求批次头同时声明 `complete: true` 和准确的 `previous_count`。例如旧快照有 12 条、已确认本次全量结果只有 4 条时，发送 `{"type":"batch","mode":"snapshot","complete":true,"previous_count":12}`。输入对象不提供旧记录总数。无法确认旧总数时，请用 `delta` 同步已确认的变更，或报告错误。**不要用 `snapshot` 发送中间页。**
+
+兼容旧适配器时，若未发送 `batch`，只要输入游标或本页最终游标有一个非 `null`，Runner 就按 `delta` 处理。两者均为 `null` 时按 `snapshot` 处理。新适配器应显式指定模式。
+
+**消息字段和限制**
+
+- `record` 的 `id` 必须是稳定的非空字符串，`title` 与 `body` 分别表示标题和正文。使用账号、来源和原生记录键确定身份。改期、编辑、补充附件时沿用原 ID 并重发完整内容。省略的标题或正文会变成空字符串。每页记录 ID 必须唯一，不能同时更新并删除同一 ID。
+- `time` 可选，建议传带时区的 ISO-8601 业务时间。也接受 Unix 秒或毫秒、RFC-2822、`YYYY-MM-DD` 和 `20261230T081500Z` 形式的 ICS 时间。同时给出 `ts` 与 `time` 时优先取 `ts`。纯数字 `YYYYMMDD` 会被当成 Unix 秒。仅传 `YYYY-MM-DD` 时按 UTC 零点解析，在其他时区可能显示为上午或前一天。全天事件建议按事件日期所在时区传入带偏移的当地零点（如 `2027-01-06T00:00:00+08:00`），在标题标注「全天」并在正文保留原日期。当前时间线按时间戳展示，用户跨时区后可据正文确认原日期。无业务时间时可省略，原记录内容未变时会沿用旧时间。勿给每条记录填入本次同步时间。`mine` 可选，推荐布尔值，落库为 `1`、`0` 或 `NULL`。
+- `delete` 使用与原记录完全相同的 `id`。撤回不存在的 ID 不产生变更。旧别名 `tombstone` 仍可读取。
+- `cursor` 用 `value` 传字符串，按 UTF-8 编码最多 **8,192 字节**。不发送则沿用旧值，显式发送 `{"type":"cursor","value":null}` 可清空（仍受 `partial` 规则约束）。建议在页尾只发一次。旧别名 `state` 仍可读取。
+- `media` 必须通过 `record_id` 关联本页的 `record`，详见[媒体与增量协议](MEDIA_AND_SYNC.md)。附件处理失败通常会产生警告，缺少同页父记录则整页失败。
+- `warning` 用于非致命问题，例如 `{"type":"warning","message":"Skipped 2 malformed rows"}`。警告不会阻止提交。若遗漏行可能导致误删，请改用 `partial` 或终止本页。
+- `tool` 可声明工具，例如 `{"type":"tool","name":"lookup_entry","description":"Lookup entry by ID","inputSchema":{"type":"object"}}`。此消息只提供工具元数据。
+- `error` 会使整页失败，即便进程退出码为 0。例如 `{"type":"error","code":"invalid_input","message":"Incomplete export"}`。非零退出、超时、非法 JSONL 或校验失败也不会提交本页。
+
+**容量预算。** 单次调用的 `stdout` 总计最多 **64 MiB**，包括媒体的 Base64、JSON 和换行。按照[增量指南](MEDIA_AND_SYNC.md)，每页最多涉及 5,000 个不同的记录 ID，最多包含 24 个 `media` 请求。当前 Runner 分别检查 `record` 数和删除 ID 数，各自上限为 5,000。需要分页时，按上次已提交的游标继续，失败后重试原页。
 
 #### 3) Oddot 原子落库 SQLite Schema（`snapshot.sqlite3`）
 
-宿主收到 `record` 流并完成 PII 脱敏后，会在隔离临时文件（权限 `0600`）写入标准表结构并调用原子替换（`os.replace()`），确保崩溃或出错绝不损坏历史数据：
+Runner 对标题和正文应用 `permissions.redaction` 与 `runtime.redaction` 的并集。记录 ID、删除 ID、游标和工具定义中若检测到运行期凭据，Runner 会拒绝提交。校验通过后，Runner 将事件和断点写入同一临时数据库（权限 `0600`），再用 `os.replace()` 原子替换目标快照。适配器不直接读写这些表。
 
 ```sql
 CREATE TABLE events(
@@ -441,6 +482,9 @@ CREATE TABLE events(
   body  TEXT
 );
 CREATE INDEX event_time ON events(ts);
+CREATE TABLE checkpoint(binding TEXT, cursor TEXT, mode TEXT);
+CREATE TABLE changes(id TEXT PRIMARY KEY, kind TEXT NOT NULL);  -- 本页 insert / update / delete
+CREATE TABLE tombstones(id TEXT PRIMARY KEY, removed_at INTEGER);  -- Unix 秒
 
 -- 仅 remote_mcp / stdio_mcp 或输出 tool 事件的 sync_command 生成：
 CREATE TABLE mcp_tools(
@@ -452,6 +496,21 @@ CREATE TABLE mcp_tools(
   digest       TEXT       -- SHA-256 tool digest
 );
 ```
+
+**验证多轮同步。** `oddot-connector test` 的单次试跑可以检查本页事件和游标。若要验证合并与删除，可直接向[公开 Runner](../../macOS/Resources/OddotID/open_connector_runner.py) 的 stdin 发送 `action: "sync"` 请求。以下为第二轮示意，路径请替换为测试目录，`package_dir` 指向解包后的目录。
+
+```json
+{
+  "action": "sync",
+  "package_dir": "/path/to/test/package",
+  "staging_dir": "/path/to/test/run-2",
+  "previous": "/path/to/test/run-1/snapshot.sqlite3",
+  "config": {"input_csv": "/path/to/test/data.csv"},
+  "scope": "/path/to/test/data.csv"
+}
+```
+
+第一轮省略 `previous`，使用独立输出目录。之后把上一次成功返回的 `snapshot_path` 作为 `previous`，检查 `count`（合并后总数）、`changes`（本页变更计数）和 `cursor`。只传游标无法恢复旧记录。快照绑定连接器 ID、`scope`、非敏感配置和网络域名列表。匹配时优先从快照读取游标。缺少绑定、绑定变化或携带凭据重新授权时，Runner 放弃旧快照并以空游标重建。测试同一来源的修改时应保持路径和配置不变。
 
 #### 4) 标准与 Runner 错误码规范
 
@@ -465,9 +524,15 @@ CREATE TABLE mcp_tools(
 | `redirect_blocked` | 超过 3 次重定向或重定向目标不安全 | 立即终止请求 |
 | `symlink_rejected` / `path_traversal` | 检测到符号链接或 `..` 路径逃逸 | 拒绝读取或执行 |
 | `unsafe_xml` / `invalid_xml` / `invalid_json` / `protocol_error` | XXE/DTD 拦截、格式损坏或 JSONL 语法非法 | 终止本次入库，保留旧快照 |
-| `file_too_large` / `response_too_large` | 本地文件超 64 MiB、远端响应超 8 MiB 或 stdio 工具返回超 512 KiB | 拒绝读取并提示缩小范围 |
+| `missing_file` / `invalid_source_path` | stdio MCP 缺少必填路径或路径不可用 | 选择现有且可读的普通文件或目录 |
+| `batch_limit` | 本页记录数或媒体请求数超限 | 缩小分页并重试，游标不推进 |
+| `snapshot_incomplete` | 全量结果大幅减少且未正确确认旧总数 | 核对全量范围和 `previous_count` |
+| `invalid_checkpoint` | 提供的旧快照路径不存在或不可用 | 检查上次成功返回的 `snapshot_path` |
+| `sensitive_metadata` | 标识、游标或工具元数据中检测到凭据 | 移除敏感内容后重试 |
+| `file_too_large` / `response_too_large` | Runner 读取本地文件或同步脚本输出超 64 MiB、远端响应或 stdio 列表超 8 MiB、stdio 工具调用响应超 512 KiB | 缩小输入或分页 |
 | `permission_denied` / `extension_not_allowed` | 缺少对应权限声明或文件扩展名不在白名单 | 拒绝执行并提示核对清单 |
 | `mcp_error` / `adapter_failed` / `process_exited` | MCP 远端错误或子进程非零退出 | 脱敏 stderr 后报错，保留旧快照 |
+| `certificate_error` / `tls_error` | HTTPS 证书验证或 TLS 握手失败 | 检查证书链、系统时间和来源直连状态，保持证书校验开启 |
 | `timeout` / `network_error` | 超出 `timeout_s` 或网络不可达 | 清理临时文件，保留旧快照 |
 
 ---
@@ -484,7 +549,7 @@ Oddot 会直接将 `user_config` 渲染为原生 macOS SwiftUI 表单，无需�
 | `secret` | 遮蔽密文输入框 | **仅存 macOS Keychain** | 支持 `smart_paste`（粘贴 `mcpServers` JSON / `curl` / URL 自动提取 Key）+ `portal_url` 直达控制台 |
 | `url` | URL 校验输入框 | 本地非敏感配置 | 支持 `smart_paste` + `portal_url` |
 | `directory` | 原生文件夹选择器（`NSOpenPanel`） | 本地非敏感配置 | 搭配 `permissions.filesystem` 声明目录范围 |
-| `file` | 原生文件选择器（支持拖入） | 本地非敏感配置 | 配合 `runtime.file_extensions`（如 `[".csv", ".json"]`）自动过滤文件类型 |
+| `file` | 原生文件选择器（支持拖入） | 本地非敏感配置 | 仅 `declarative` 可声明 `runtime.file_extensions`（如 `[".csv", ".json"]`）。`sync_command` 应自行验证文件类型 |
 | `select` | 原生下拉选择器（`Picker`） | 本地非敏感配置 | 搭配 `default_value` 与本地化 `options` |
 | `toggle` | 原生开关（`Toggle`） | 本地非敏感配置 | 搭配布尔 `default_value` |
 | `clipboard` | 剪贴板一键导入卡片 | 本次同步上下文 | 配合 Apple 通用剪贴板，手机复制 → Mac **1 次点击**导入 |

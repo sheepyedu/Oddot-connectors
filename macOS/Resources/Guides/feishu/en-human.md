@@ -1,22 +1,22 @@
 # Feishu
 
-Choose Feishu direct and group chats to review decisions and follow-ups. Built-in browser OAuth renews tokens automatically out of the box.
+Connect direct and group chats. New accounts use Feishu CLI by default, without terminal commands or copying secrets.
 
 ## What to do
 
-1. On the Feishu Open Platform, sign in to the developer console with your work account and open or create an enterprise custom app. Request the permissions below and publish a version.
+1. In Oddot, open Connectors → Feishu → Set up and choose Feishu CLI. Existing browser connections keep working.
 
-2. In the app’s Security Settings → Redirect URLs, add `http://127.0.0.1:56330/feishu/callback` and save.
+2. In Oddot, click Install and connect Feishu. If installed, choose the local profile and continue. Oddot verifies the official download and keeps it in its own data folder.
 
-3. On the app’s Credentials & Basic Info page, copy the App ID beginning with `cli_` and the App Secret.
+3. In the Feishu browser window, if prompted, create the CLI app, sign in and confirm access. An existing login may skip this step. If the link expires, reconnect from Oddot.
 
-4. In Oddot, open Connectors → Feishu → Set up. Under Browser OAuth (recommended), paste the App ID and App Secret.
+4. In Oddot, confirm the account and wait for chats to load. To switch an existing connection, use the original app and user. Add a separate account for any other identity.
 
-5. In Oddot, click Authorize in browser and approve the permissions on Feishu. Credentials are saved in Keychain and renewed automatically.
+5. In Oddot, only for manual Browser OAuth, create a custom Feishu app, register `http://127.0.0.1:56330/feishu/callback`, supply its App ID and App Secret, then click Authorize in browser.
 
-![Enter the app ID and authorize](../../GuideImages/feishu/authorize.png)
+![Optional manual browser setup](../../GuideImages/feishu/authorize.png)
 
-6. In Oddot, click Load choices, verify your account and organization, search for groups or people and select conversations.
+6. In Oddot, search by chat or contact, select conversations, confirm the account and organization and remove unavailable chats.
 
 ![Select Feishu chats](../../GuideImages/feishu/chats.png)
 
@@ -32,7 +32,7 @@ Choose Feishu direct and group chats to review decisions and follow-ups. Built-i
 
 Only selected chats visible to this account are synced. Multimodal is off by default. Text, cards and forwarded quotes sync without any media packs. If browser access is revoked, authorize again. Temporary tokens and existing CLI logins are also supported.
 
-To process attachments and embedded images in rich-text messages (`post`), choose Enable multimodal in the Feishu panel. Oddot checks four local packs under Connectors → Media (Media processing). These are Text recognition (OCR), Video frames, Transcription and Rich messages & files. If any are missing, click Start download to open Media and download them. Processing starts automatically when all four are ready. Choose Disable multimodal to return to text-only sync.
+To process attachments and embedded images in rich-text messages (`post`), choose Enable multimodal in the Feishu panel. You may enable only ready packs. Explicitly enable additional packs after installing them. Oddot checks four local packs under Connectors → Media (Media processing). These are Text recognition (OCR), Video frames, Transcription and Rich messages & files. If any are missing, click Start download to open Media and download them. Processing starts automatically when all four are ready. Choose Disable multimodal to return to text-only sync.
 
 Your Mac processes one item at a time. Media shows a live pending count for each pack. By default, Oddot saves only redacted extracted text and keeps no original images, audio or video in app storage. Completed results are added in batches as new records for search and Dreaming, subject to your permissions. Existing captions remain available for oversized or unreadable files.
 
@@ -42,7 +42,7 @@ Turning off Use in Oddot leaves the connection in place under In use with its sw
 
 In Oddot, click Done to return to the list and reopen the source. Its Last successful sync should now show the time of your test.
 
-In Oddot, if OAuth fails, confirm `http://127.0.0.1:56330/feishu/callback` and `offline_access` are configured in Feishu. Check release status for missing chats.
+In Oddot, reconnect if sign-in expired. Organization restrictions may require approval. For Browser OAuth check the callback and `offline_access`. Review denied or skipped attachments under Media Processing. Disconnecting unlinks Oddot without signing other tools out.
 
 Choose this source in Review to count sent and received messages by hour. The activity chart contains counts only.
 

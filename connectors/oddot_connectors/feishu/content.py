@@ -282,7 +282,7 @@ class Enrichment:
                 continue
             candidates.append({
                 "source_ref": ref, "pack": pack, "media_kind": kind,
-                "locator": dict(locator, account_dir=str(self.home)),
+                "locator": dict(locator, account_dir=str(self.home), revision=rev),
                 "message_time_ms": int(message["create_time"]), "chat_title": redact(title or ""),
                 "sender": redact(person[0]) if person else "", "mine": int(sender == uid) if sender else None,
                 "direct_key": direct, "scope_key": cid,
@@ -291,7 +291,7 @@ class Enrichment:
             self.pending[mid] = (rev, candidates)
         db.execute("DELETE FROM media_pending WHERE id=?", (mid,))
 
-    def publish(self, db):
+    def publish(self, db, *, failed=(), retry=()):
         from .. import media_queue
 
         if not self.pending and not media_queue.queue_path().exists():
@@ -304,7 +304,7 @@ class Enrichment:
             AND m.kind IN ('audio','image','media','video','file','post')
         """)}
         accepted = {mid: items for mid, (rev, items) in self.pending.items()
-                    if mid in active and active[mid][1] == rev}
+                    if mid in active and active[mid][1] == rev and active[mid][0] not in failed}
 
         def retain(ref, pack, scope):
             mid = ref.partition(":img:")[0]
@@ -312,7 +312,7 @@ class Enrichment:
                     and (mid not in accepted or pack not in self.capabilities))
 
         media_queue.reconcile(self.source, (job for items in accepted.values() for job in items),
-                              retain=retain)
+                              retain=retain, retry_scopes=retry)
 
     def render(self, message, db=None):
         base = body(message)

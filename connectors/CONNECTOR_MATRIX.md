@@ -62,7 +62,7 @@
 | 17 | `orca` | Orca | 官方本地 | 本地 Orca 会话索引 | 3–5 次 | 工作区边界隔离与契约校验 |
 | 18 | `imap` | 其他邮箱 (IMAP) | 官方通道 | 标准 TLS 993 IMAP（QQ / 163 / 126 / iCloud / 通用） | 4 次 | 补齐 RFC 2971 `IMAP ID`（解决网易 163/126 拒登）、16MB `_MAXLINE`、GB18030 防乱码 |
 | 19 | `eml` | 本地邮件 (EML) | 纯本地离线 | 纯本地 `.eml` 邮件导入 | 3 次 | 大小写 `.EML` 兼容、断链跳过、中文 GB18030 严格解码 |
-| 20 | `feishu` | 飞书 (IM) | 官方通道 | 官方飞书 OAuth PKCE / OpenAPI | 5 次（续期 2 次） | 401/`99991663` 自动 `force_refresh`、429 退避、SQLite WAL 并发锁消除 |
+| 20 | `feishu` | 飞书 (IM) | 官方通道 | 官方飞书 CLI（默认） / OAuth PKCE / OpenAPI | 授权、选择范围并确认 | 401/`99991663` 自动 `force_refresh`、429 退避、SQLite WAL 并发锁消除 |
 | 21 | `tencent-meeting` | 腾讯会议 (本地录制) | 官方本地 | macOS 本地录制目录与参会报表 | 3 次 | 支持 `.m4a`、单文件损坏跳过、VooV 英文报表与多端参会合并 |
 | 22 | `wechat` | 微信 (可选安装包) | 社区可选包 | 独立签名安装包只读导入 | 6 次 | ChatLab v0.0.2 `members[]` 发送者解析、独立隔离（向后兼容旧版包锚） |
 

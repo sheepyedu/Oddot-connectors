@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import signal
 import stat
 import subprocess
 import sys
@@ -77,6 +78,7 @@ def bounded_cli(cli, limit):
         raise Problem("unsafe_cli")
     return [
         sys.executable,
+        "-B",  # Embedded Python lives inside the sealed macOS bundle.
         "-I",
         "-S",
         "-c",
@@ -91,17 +93,43 @@ def bounded_cli(cli, limit):
 
 
 class OfficialCLI:
-    def __init__(self, home=DEFAULT_HOME):
+    def __init__(self, home=DEFAULT_HOME, *, candidate=None):
+        from . import global_cli
         self.home = Path(home)
-        binary = self.home / "lark-cli"
-        profile = runtime_env.FEISHU_PROFILE
-        if accounts.provider == "feishu":
-            # Reuse the installed executable, never the original login.
-            binary = runtime_env.data_home() / "feishu/lark-cli"
-            profile += "-" + accounts.active
+        self.candidate = candidate is not None
+        self.bound = None
+        if candidate:
+            binary, profile, app, uid = candidate
+            self.bound = {"profile": profile, "app": app, "user": uid}
+        else:
+            self.bound = global_cli.binding(self.home)
+            if self.bound:
+                binary = global_cli.bound_executable(self.bound)
+                profile = self.bound["profile"]
+            else:
+                # Retain the original dedicated CLI contract, never fall through
+                # from one account to another user's global active profile.
+                binary = self.home / "lark-cli"
+                profile = runtime_env.FEISHU_PROFILE
+                if accounts.provider == "feishu":
+                    binary = runtime_env.data_home() / "feishu/lark-cli"
+                    profile += "-" + accounts.active
         self.cli = [str(binary), "--profile", profile]
 
+    def _preflight(self):
+        from . import global_cli
+        if self.home.is_symlink():
+            raise Problem("unsafe_cli")
+        if not self.candidate and (
+            (self.home / "use-token").exists() or global_cli.binding(self.home) != self.bound
+        ):
+            raise Problem("account_changed")
+        if not self.home.is_dir():
+            self.home.mkdir(mode=0o700, parents=True, exist_ok=True)
+        return global_cli.environment()
+
     def call(self, *args):
+        env = self._preflight()
         rate_hits = 0
         reason = "cli_error"
         for attempt in range(3):
@@ -119,6 +147,8 @@ class OfficialCLI:
                         stderr=errors,
                         timeout=65,
                         cwd=self.home,
+                        stdin=subprocess.DEVNULL,
+                        env=env,
                     )
                     output.seek(0)
                     errors.seek(0)
@@ -136,6 +166,8 @@ class OfficialCLI:
                 if not isinstance(x, dict):
                     raise Problem("invalid_cli_json")
                 if not p.returncode and x.get("ok", True):
+                    if args[:2] == ("api", "GET") and x.get("identity") != "user":
+                        raise Problem("invalid_identity")
                     return x
                 e = x.get("error", {})
                 if not isinstance(e, dict):
@@ -152,6 +184,10 @@ class OfficialCLI:
                 raw_retry = e.get("retry_after")
                 if isinstance(raw_retry, (int, float)) and raw_retry > 0:
                     retry_after = int(raw_retry)
+                if raw_kind in {"app_scope_not_applied", "missing_scope", "invalid_scope"} or raw_code == "99991679":
+                    raise Problem("missing_scope")
+                if raw_kind in {"login_required", "token_expired", "not_configured"} or raw_code in {"99991663", "99991668", "99991677"}:
+                    raise Problem("login_required")
                 kind = raw_kind
                 code = raw_code
                 if not re.fullmatch(r"[a-z_0-9]+", kind + code):
@@ -182,7 +218,7 @@ class OfficialCLI:
         raise Problem(reason.strip())
 
     def identity(self):
-        data = self.call("whoami")
+        data = self.call("whoami", "--as", "user") if self.bound else self.call("whoami")
         user = data.get("onBehalfOf") or {}
         if (
             data.get("brand") != "feishu"
@@ -191,6 +227,8 @@ class OfficialCLI:
             or not data.get("appId")
         ):
             raise Problem("login_required")
+        if self.bound and (data["appId"], user["openId"]) != (self.bound["app"], self.bound["user"]):
+            raise Problem("account_changed")
         return data["appId"], user["openId"], user.get("userName") or "我"
 
     def get(self, path, **params):
@@ -199,11 +237,14 @@ class OfficialCLI:
         )
         if resp.get("identity") != "user":
             raise Problem("invalid_identity")
+        if self.bound:
+            self.identity()  # Discard responses if another client switched the shared login.
         return resp["data"]
 
     def resource(self, message, key, kind):
         path = resource_route(message, key, kind)
-        with tempfile.TemporaryDirectory() as folder:
+        env = self._preflight()
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryFile() as diagnostics:
             result = subprocess.run(
                 [
                     *bounded_cli(self.cli, MAX_RESOURCE),
@@ -218,13 +259,34 @@ class OfficialCLI:
                     "resource.bin",
                 ],
                 cwd=folder,
+                stdin=subprocess.DEVNULL,
+                env=env,
                 timeout=15,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stdout=diagnostics,
+                stderr=diagnostics,
                 check=False,
             )
             if result.returncode:
+                # Avoid retrying explicit refusals or the same oversized file
+                # three times. Never forward CLI diagnostics, log IDs or URLs.
+                diagnostics.seek(0)
+                detail = diagnostics.read(65536)
+                if result.returncode == -signal.SIGXFSZ or b"file too large" in detail.lower():
+                    raise Problem("response_size")
+                try:
+                    error = json.loads(detail).get("error", {})
+                    code, subtype = str(error.get("code")), error.get("subtype")
+                except (AttributeError, ValueError, TypeError):
+                    code, subtype = "", ""
+                if code in {"401", "403", "234002", "99991679"} or subtype in (
+                    "forbidden", "missing_scope", "app_scope_not_applied", "permission_denied"
+                ):
+                    raise Problem("permission_denied")
+                if code == "404":
+                    raise Problem("http_404")
                 raise Problem("resource_unavailable")
+            if self.bound:
+                self.identity()
             fd = os.open(
                 Path(folder) / "resource.bin",
                 os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
@@ -234,9 +296,10 @@ class OfficialCLI:
                 if (
                     not stat.S_ISREG(info.st_mode)
                     or info.st_nlink != 1
-                    or info.st_size > MAX_RESOURCE
                 ):
                     raise Problem("resource_unavailable")
+                if info.st_size > MAX_RESOURCE:
+                    raise Problem("response_size")
                 return stream.read(MAX_RESOURCE + 1)
 
 

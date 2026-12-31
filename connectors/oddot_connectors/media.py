@@ -61,11 +61,11 @@ def multimodal_config_path(data_home: Path | None = None) -> Path:
     return path
 
 
-def _sources(path):
+def _config(path):
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except FileNotFoundError:
-        return {}
+        return {"version": 1, "sources": {}}
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode) or info.st_size > 65536 or info.st_nlink != 1:
@@ -80,13 +80,45 @@ def _sources(path):
         if key.startswith("feishu@"):
             # An explicit canonical grant (including False) wins over the legacy alias.
             sources.setdefault(canonical_source(key), sources.pop(key))
-    return sources
+    limited = config.get("limitedPacks", {})
+    if not isinstance(limited, dict) or any(
+        not isinstance(packs, list) or not packs or not set(packs).issubset(PINS)
+        for packs in limited.values()
+    ):
+        raise ValueError("invalid_media_config")
+    return config
+
+
+def usage_enabled(source, root=None):
+    """Queue workers can outlive the sync that enqueued a resource."""
+    key = canonical_source(source)
+    kind = provider(key)
+    if kind not in ("feishu", "feishu-workspace"):
+        return True
+    from .oddot.timing import preference
+
+    root = Path(root) if root is not None else data_home()
+    base = root / "Accounts" / key if key != kind else root
+    timing = private_folder(root) / "timing-v1.json"
+    return (not timing.is_symlink() and preference(root, key).get("enabled", True)
+            and not (base / kind / "paused").exists())
+
+
+def authorized_packs(source, root=None):
+    try:
+        key = canonical_source(source)
+        config = _config(multimodal_config_path(root))
+        if config["sources"].get(key) is True and usage_enabled(key, root):
+            return set(config.get("limitedPacks", {}).get(key, PINS))
+    except (OSError, ValueError, TypeError, RecursionError):
+        pass
+    return set()
 
 
 def multimodal_enabled(source: str, data_home: Path | None = None) -> bool:
     try:
         key = canonical_source(source)
-        sources = _sources(multimodal_config_path(data_home))
+        sources = _config(multimodal_config_path(data_home))["sources"]
         return sources.get(key) is True
     except (OSError, ValueError, TypeError, RecursionError):
         return False
@@ -102,9 +134,12 @@ def set_multimodal_enabled(source: str, enabled: bool, data_home: Path | None = 
         fcntl.flock(lock, fcntl.LOCK_EX)
         path = multimodal_config_path(data_home)
         sources = dict.fromkeys(MULTIMODAL_SOURCES, False)
-        sources.update(_sources(path))
+        config = _config(path)
+        sources.update(config["sources"])
         sources[source] = enabled
-        config = {"version": 1, "sources": sources}
+        config["sources"] = sources
+        if not enabled:
+            config.get("limitedPacks", {}).pop(source, None)
         fd, tmp = tempfile.mkstemp(dir=folder)
         try:
             with os.fdopen(fd, "w") as stream:
@@ -120,9 +155,10 @@ def set_multimodal_enabled(source: str, enabled: bool, data_home: Path | None = 
 
 
 def available_packs(source: str | None = None, data_home: Path | None = None) -> set[str]:
-    if source is not None and not multimodal_enabled(source, data_home):
+    granted = authorized_packs(source, data_home) if source is not None else set(PINS)
+    if not granted:
         return set()
-    return installed() if data_home is None else installed(data_home)
+    return granted & (installed() if data_home is None else installed(data_home))
 
 
 def installed(root=None):

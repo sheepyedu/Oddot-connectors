@@ -2700,7 +2700,7 @@ def _feishu_id(cs, value):
     return value
 
 
-def _feishu_read_content(cs, get, kind, ident, metadata, skipped, *, images=None):
+def _feishu_read_content(cs, get, kind, ident, metadata, skipped, *, images=None, read_body=True):
     """Follow only typed, selected API resources. Never dereference a returned URL."""
     ident = _feishu_id(cs, ident)
 
@@ -2719,7 +2719,7 @@ def _feishu_read_content(cs, get, kind, ident, metadata, skipped, *, images=None
         if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", token):
             return ""
         path = f"/docx/v1/documents/{token}"
-        text = _feishu_text(optional(path + "/raw_content").get("content"))
+        text = _feishu_text(optional(path + "/raw_content").get("content")) if read_body else ""
         if images is None:
             return text
         blocks = optional(path + "/blocks", {"page_size": 100})
@@ -2996,9 +2996,12 @@ def feishu_workspace_sync(cs, token, scope="", *, transport_raw=None, prior_snap
                         if f"{kind}={ident}" in modules:
                             continue
                         images = [] if "images" in modules else None
-                        if expand_bodies and kind in ("docx", "wiki") and ident and not doc.get("deleted") and not doc.get("private"):
+                        # Images and document bodies are separate opt-ins. A
+                        # request for blocks must not authorize raw_content.
+                        if (expand_bodies or images is not None) and kind in ("docx", "wiki") and ident and not doc.get("deleted") and not doc.get("private"):
                             try:
-                                _, doc = _feishu_read_content(cs, get_detail, kind, ident, doc, partial, images=images)
+                                _, doc = _feishu_read_content(cs, get_detail, kind, ident, doc, partial,
+                                                              images=images, read_body=expand_bodies)
                             except _FeishuScopeDenied:
                                 partial.add("wiki")
                             except _failure_cls(cs) as exc:

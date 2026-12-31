@@ -6,7 +6,8 @@ from contextlib import nullcontext
 from .. import filter_gate
 
 
-def supplement(db, uid, end, full, get, pages, save_batch, body, Problem, home, gated):
+def supplement(db, uid, end, full, get, pages, save_batch, body, Problem, home, gated,
+               backfill=(), failed=None):
     db.execute("""DELETE FROM quotes WHERE NOT EXISTS (
         SELECT 1 FROM messages m WHERE m.id=quotes.wrapper AND m.deleted=0 AND m.kind='merge_forward'
     ) OR EXISTS (SELECT 1 FROM messages m WHERE m.id=quotes.ref AND m.deleted=1)""")
@@ -16,7 +17,7 @@ def supplement(db, uid, end, full, get, pages, save_batch, body, Problem, home, 
         JOIN chats h ON h.id=m.chat LEFT JOIN checked c ON c.id=m.thread
         WHERE h.active AND m.thread IS NOT NULL AND m.thread!='' AND NOT m.deleted GROUP BY m.thread,m.chat""").fetchall()
     for thread, cid, ts, at in threads:
-        if not full and end - at < (1100 if ts > 1000 * (end - 86400) else 86400):
+        if not full and cid not in backfill and end - at < (1100 if ts > 1000 * (end - 86400) else 86400):
             continue
         try:
             replies = pages(
@@ -28,6 +29,8 @@ def supplement(db, uid, end, full, get, pages, save_batch, body, Problem, home, 
             if not gated:
                 db.commit()
         except Problem as e:
+            if failed is not None:
+                failed.add(cid)
             errors.append("thread:" + str(e))
     wrappers = db.execute(
         """SELECT m.id,m.chat FROM messages m JOIN chats h ON m.chat=h.id
@@ -64,5 +67,7 @@ def supplement(db, uid, end, full, get, pages, save_batch, body, Problem, home, 
                 db.executemany("INSERT OR REPLACE INTO quotes VALUES(?,?,?,?,?,?)", kept)
                 db.execute("INSERT OR REPLACE INTO checked VALUES(?,?)", (mid, end))
         except Problem as e:
+            if failed is not None:
+                failed.add(chat)
             errors.append("quote:" + str(e))
     return errors

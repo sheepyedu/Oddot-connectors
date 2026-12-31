@@ -6,6 +6,7 @@ import errno
 import fcntl
 import hashlib
 import json
+import os
 import secrets
 import time
 import webbrowser
@@ -15,7 +16,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import requests
 
 from .. import auth
-from .sync import atomic
+from .sync import FeishuConnector, atomic
 from .transport import (
     DEFAULT_HOME,
     SCOPES,
@@ -43,15 +44,50 @@ def challenge(verifier: str) -> str:
 @contextlib.contextmanager
 def credential_lock(home):
     home.mkdir(parents=True, mode=0o700, exist_ok=True)
-    with (home / "oauth.lock").open("a") as lock:
+    fd = os.open(home / "oauth.lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    with os.fdopen(fd, "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
 
 
-def clear_failure(home, *, authorized=False):
+@contextlib.contextmanager
+def binding_lock(home):
+    """Serialize a binding change with the whole sync, then with token rotation.
+
+    A sync holds sync.lock before entering get_token. Use that same order and
+    fail with sync_busy instead of acknowledging removal during an active pull.
+    An explicit transport keeps taking the lock independent of saved credentials.
+    """
+    client = FeishuConnector(home, transport=object())
+    with client.locked(), credential_lock(home):
+        yield
+
+
+def identity_stamp(app, uid):
+    """Match the CLI proof without storing a raw ID before chat selection."""
+    if not isinstance(uid, str) or not uid.strip() or uid != uid.strip():
+        raise Problem("login_required")
+    return hashlib.sha256(json.dumps([app, uid], ensure_ascii=False).encode()).hexdigest()
+
+
+def commit_token(home, record, *, uid):
+    """Called under binding_lock after checking the current account."""
+    stamp = identity_stamp(record["app"], uid)
+    auth.save("feishu", "default", record)
+    (home / "use-token").touch(mode=0o600)
+    # Keep CLI state recoverable until both credential and mode are committed.
+    (home / "global-cli.json").unlink(missing_ok=True)
+    (home / "cli-disconnected").unlink(missing_ok=True)
+    clear_failure(home, authorized=True, stamp=stamp)
+
+
+def clear_failure(home, *, authorized=False, stamp=None):
     verified = home / "oauth-success.json"
     if authorized:
-        atomic(verified, {"time": time.time()})
+        receipt = {"time": time.time()}
+        if stamp:
+            receipt["stamp"] = stamp
+        atomic(verified, receipt)
     else:
         verified.unlink(missing_ok=True)
     (home / "oauth-error.json").unlink(missing_ok=True)
@@ -247,6 +283,10 @@ def login(
             "code_verifier": verifier,
         }
     )
+    # An initial grant without offline access cannot satisfy automatic renewal.
+    # Keep any existing binding and its recovery state intact in that case.
+    if not tokens.get("refresh_token", "").strip():
+        raise Problem("feishu_token_error")
     app, uid, name = UserTokenHTTP(app_id, lambda: tokens["access_token"]).identity()
     record = {
         "mode": "oauth",
@@ -257,7 +297,7 @@ def login(
         "expires": tokens["expires"],
     }
     # Serialize the commit with refreshes, not the browser round trip.
-    with credential_lock(home):
+    with binding_lock(home):
         settings_path = home / "settings.json"
         cfg = json.loads(settings_path.read_text()) if settings_path.is_file() else {}
         if cfg.get("user", uid) != uid or cfg.get("app", app) != app:
@@ -269,14 +309,18 @@ def login(
             or not (home / "use-token").is_file()
         ):
             raise Problem("account_changed")
-        auth.save("feishu", "default", record)
-        (home / "use-token").touch(mode=0o600)
-        clear_failure(home, authorized=True)
+        commit_token(home, record, uid=uid)
     return {"app": app, "user": uid, "name": name, "saved": True}
 
 
 def get_token(home=DEFAULT_HOME, force_refresh: bool = False) -> str:
     with credential_lock(home):
+        # A reader may have been constructed in token mode just before a CLI
+        # bind or disconnect. Do not revive the previous saved credential.
+        if not (home / "use-token").is_file() and any(
+            (home / name).exists() for name in ("global-cli.json", "cli-disconnected")
+        ):
+            raise Problem("account_changed")
         creds = auth.load("feishu", "default")
         if creds.get("mode") != "oauth":
             return creds["token"]

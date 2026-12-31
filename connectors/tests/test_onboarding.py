@@ -44,7 +44,7 @@ def test_feishu_inventory_legacy_scope(monkeypatch, tmp_path, binding, expected,
         "chats": [{"chat_id": n, "name": "Chat"} for n in ("one", "two")],
     }
     # Keep the constructor away from the user's real token-mode marker.
-    import oddot_connectors.feishu as feishu
+    from oddot_connectors import feishu
 
     monkeypatch.setattr(FeishuConnector, "discover", lambda self: inventory)
     monkeypatch.setattr(feishu, "FeishuConnector", lambda: FeishuConnector(home=tmp_path / "feishu"))
@@ -182,8 +182,13 @@ def test_token_transport(kind, monkeypatch, tmp_path):
         assert GitHubConnector(home=folder).api.transport.provider() == "demo"
     else:
         assert FeishuConnector(home=folder).transport.provider() == "demo"
-    setup.handle({"source": kind, "operation": "cli"})
-    assert not (folder / "use-token").exists()
+    if kind == "feishu":
+        with pytest.raises(RuntimeError, match="^feishu_cli_setup_required$"):
+            setup.handle({"source": kind, "operation": "cli"})
+        assert (folder / "use-token").exists()
+    else:
+        setup.handle({"source": kind, "operation": "cli"})
+        assert not (folder / "use-token").exists()
 
 
 def test_gmail_oauth_validation(monkeypatch, tmp_path):

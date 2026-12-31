@@ -42,7 +42,7 @@
 
 ## 文档与会议范围
 
-- OpenAPI 默认读取 `calendar,docs,tasks`。其中 `docs` 读取云盘列表及可访问的 Docx 正文。可在范围框单独填 `docx=文档标识,wiki=知识库节点标识,minutes=妙记标识,vc=会议ID`，替换等号右侧内容，保留大小写。仅填写所需项。Wiki 节点需指向 Docx。开启多模态并加上 `,images` 后会尝试识别所选文档前 100 个块中的配图。
+- OpenAPI 默认读取 `calendar,docs,tasks`。其中 `docs` 读取云盘列表。追加 `,bodies` 读取可访问的 Docx 正文，使用 `docs,bodies,images` 同时读取正文和配图。可在范围框单独填 `docx=文档标识,wiki=知识库节点标识,minutes=妙记标识,vc=会议ID`，替换等号右侧内容，保留大小写。仅填写所需项。Wiki 节点需指向 Docx。开启多模态并加上 `,images` 后会尝试识别所选文档前 100 个块中的配图。
 - 妙记读取纪要、待办和逐字稿。视频会议读取主题、时间及可访问的纪要与逐字稿文档。请按需开通对应只读权限。无正文权限或超出本次上限时仅保留可见内容。长正文分段写入，每项最多约 36 万字，检索时可用末段关键词检查。
 - 本地支持 JSON/JSONL 的 `docs`、`wiki`、`minutes` 和 `meetings` 数组，正文可用 `raw_content`、`summary`、`transcript`。请将逐字稿内容写入导出文件，本地附件请用相对路径，导出中的远程下载链接不会自动打开。
 - 单独导入录音或视频时，可选择 M4A、OGG、WAV、MP3、MP4 或 MOV。目录中未被记录引用的录音和视频须以 `minutes-` 或 `vc-` 命名。无来源时间时使用文件修改时间。

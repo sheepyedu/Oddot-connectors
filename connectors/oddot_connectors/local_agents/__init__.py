@@ -1,4 +1,4 @@
-"""Three local agent views. No network, copied transcript or cached message snippets."""
+"""Three local agent views. Local indexes with optional, bounded Home previews."""
 
 import fcntl
 import os
@@ -158,6 +158,11 @@ class LocalAgents:
                 ],
             )
             db.commit()
+            if self.home == HOME:
+                from ..session_lookup import warm
+
+                for name in (provider,) if provider else sources.PROVIDERS:
+                    warm(self.home.parent, self.root, name)
             filter_gate.after_sync("local_agents", records=len(current))
             return {
                 "at": now,

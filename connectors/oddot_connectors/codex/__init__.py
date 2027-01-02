@@ -205,6 +205,10 @@ class CodexConnector:
                         data["has_history"],
                     ),
                 )
+            if host == "local" and self.home == HOME:
+                from ..session_lookup import warm
+
+                warm(self.home.parent, Path.home(), "codex")
             filter_gate.after_sync("codex", changes=counts)
             return {"host": host, "changes": counts, "status": self.status(host)}
 

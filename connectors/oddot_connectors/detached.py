@@ -26,6 +26,12 @@ def stage_runner(folder, source):
     if source == "feishu":
         members.extend(["media.py", "media_queue.py"])
     members.extend(f"{source}/{path.name}" for path in (BASE / source).glob("*.py"))
+    if source in ("codex", "local_agents"):
+        members.append("session_lookup.py")
+        if source == "codex":
+            members.extend(["local_agents/__init__.py", "local_agents/sources.py"])
+        else:
+            members.extend(["codex/__init__.py", "codex/reader.py"])
     module = "native" if source == "x" else "__main__"
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     with tempfile.TemporaryDirectory(dir=folder) as tmp:

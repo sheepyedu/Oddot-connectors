@@ -40,9 +40,7 @@ def ms(value):
         return value
     if isinstance(value, str) and value.startswith("20"):
         try:
-            return int(
-                datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000
-            )
+            return int(datetime.fromisoformat(value).timestamp() * 1000)
         except ValueError:
             return None
     return None
@@ -138,7 +136,7 @@ def antigravity(home):
                 visible = {
                     x[0]
                     for x in db.execute("""select distinct conversation_id from conversations_fts
-                    where length(user_step_byte_offsets)>0 or length(agent_step_byte_offsets)>0""")
+                    where length(trim(user_step_byte_offsets))>2 or length(trim(agent_step_byte_offsets))>2""")
                 }
                 for uid, ts, dirs, parent in db.execute(
                     "select conversation_id,last_modified_time,workspace_uris,parent_conversation_id from conversation_summaries"
@@ -342,6 +340,12 @@ def scan(home, provider=None):
     return oc + list(native.values()), links + desktop
 
 
+def visible_part(item):
+    return not (
+        item.get("hidden") or item.get("thought") or item.get("isThought")
+    ) and item.get("phase") not in ("commentary", "analysis", "reasoning")
+
+
 def blocks(v):
     if isinstance(v, str):
         return v
@@ -351,6 +355,7 @@ def blocks(v):
         x["text"]
         for x in v
         if isinstance(x, dict)
+        and visible_part(x)
         and x.get("type") == "text"
         and isinstance(x.get("text"), str)
     )
@@ -405,6 +410,8 @@ def claude_messages(path, uid, after, stats):
             message = item.get("message")
             if not isinstance(message, dict) or message.get("role") != item["type"]:
                 continue
+            if not visible_part(item) or not visible_part(message):
+                continue
             text = blocks(message.get("content"))
             if text.strip():
                 yield pos, item["type"], ms(item.get("timestamp")), text
@@ -426,6 +433,8 @@ def orca_messages(path, sid, provider, expected, after):
             item = json.loads(raw)
             if item["body"].get("role") != role:
                 raise ValueError("unexpected_role")
+            if not visible_part(item) or not visible_part(item["body"]):
+                continue
             text = blocks(item["body"].get("blocks"))
             if text.strip():
                 yield pos, role, ms(item.get("observedAt")), text
@@ -459,6 +468,8 @@ def _ag_transcript_messages(path, after):
             if not isinstance(item, dict):
                 continue
             msg = item.get("message") if isinstance(item.get("message"), dict) else item
+            if not visible_part(item) or not visible_part(msg):
+                continue
             raw_role = msg.get("role") or item.get("role") or item.get("type")
             if raw_role in ("model", "agent"):
                 role = "assistant"
@@ -473,13 +484,19 @@ def _ag_transcript_messages(path, after):
                     content = "\n".join(
                         p["text"]
                         for p in parts
-                        if isinstance(p, dict) and isinstance(p.get("text"), str)
+                        if isinstance(p, dict)
+                        and visible_part(p)
+                        and isinstance(p.get("text"), str)
                     )
                 else:
                     content = msg.get("text")
             text = blocks(content)
             if text.strip():
-                stamp = ms(item.get("timestamp") or item.get("createdAt") or msg.get("timestamp"))
+                stamp = ms(
+                    item.get("timestamp")
+                    or item.get("createdAt")
+                    or msg.get("timestamp")
+                )
                 yield pos, role, stamp, text.strip()
 
 

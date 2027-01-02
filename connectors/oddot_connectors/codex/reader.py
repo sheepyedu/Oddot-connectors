@@ -20,9 +20,7 @@ def _ms(value):
         return 0
     if isinstance(value, str) and not value.isdigit():
         try:
-            return int(
-                datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000
-            )
+            return int(datetime.fromisoformat(value).timestamp() * 1000)
         except ValueError:
             return 0
     try:
@@ -34,7 +32,8 @@ def _ms(value):
 
 @contextmanager
 def _rollout_lines(path):
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(path, flags), "rb") as f:
         if path.suffix != ".zst":
             yield f
             return
@@ -60,9 +59,19 @@ def _rollout_lines(path):
                 yield stream
 
 
-def _rollout_records(path):
+def _rollout_records(path, start=None):
+    # MCP uses a seekable JSONL position. Keep ordinal cursors for the existing
+    # CLI and for compressed logs which do not support random access.
     with _rollout_lines(path) as stream:
-        for line in stream:
+        if start:
+            stream.seek(start - 1)
+            if stream.read(1) != b"\n":
+                raise ValueError("invalid_position")
+        pos = start or 0
+        while line := stream.readline(8 * 1024 * 1024 + 1):
+            if len(line) > 8 * 1024 * 1024:
+                raise ValueError("oversize_rollout")
+            offset, pos = pos, pos + len(line)
             if not line.strip():
                 continue
             try:
@@ -72,13 +81,13 @@ def _rollout_records(path):
                     break
                 raise ValueError("invalid_rollout") from None
             if isinstance(row, dict) and isinstance(row.get("payload"), dict):
-                yield row
+                yield offset, row
 
 
 def _rollout_meta(path):
     try:
         with closing(_rollout_records(path)) as events:
-            first = next(events, {})
+            _, first = next(events, (0, {}))
         return first["payload"] if first.get("type") == "session_meta" else {}
     except (OSError, ValueError, RuntimeError):
         return {}
@@ -106,6 +115,13 @@ def _find_rollouts(native):
 
 
 def _visible(item):
+    if (
+        item.get("hidden")
+        or item.get("thought")
+        or item.get("isThought")
+        or item.get("phase") not in (None, "final_answer")
+    ):
+        return None
     kind = item.get("type")
     if kind == "message":
         role = item.get("role")
@@ -125,10 +141,19 @@ def _visible(item):
             b["text"]
             for b in content
             if isinstance(b, dict)
+            and not (b.get("hidden") or b.get("thought") or b.get("isThought"))
             and b.get("type") in ("text", "input_text", "output_text")
             and isinstance(b.get("text"), str)
         )
     if isinstance(content, str) and content.strip() and "\x00" not in content:
+        if role == "user" and content.lstrip().startswith(
+            ("# Applications mentioned by the user:", "# Files mentioned by the user:")
+        ):
+            _, sep, question = content.partition("\n## My request:\n")
+            if sep:
+                content = question.strip()
+        if not content or "<appshot " in content or "<system-reminder>" in content:
+            return None
         if role == "user" and content.lstrip().startswith(
             (
                 "<environment_context>",
@@ -142,22 +167,76 @@ def _visible(item):
     return None
 
 
-def _log_messages(path):
-    entries = []
-    canonical = set()
-    for row in _rollout_records(path):
-        if row.get("type") not in ("response_item", "event_msg"):
+def internal_project(path):
+    # Mirror DreamInputs.isInternalProject for both application profiles.
+    return bool(
+        re.search(
+            r"/(?:Library/Application Support|AppData/(?:Local|Roaming))/(?:Oddot(?:-DeepSeek)?|Jarvis)(?:/|$)|/(?:Oddot(?:-DS)?|Jarvis)-(?:Claude-)?(?:QA|Home|Memory|Test|Assistant|Dream|Peer)-",
+            str(path or "").replace(chr(92), "/"),
+            re.IGNORECASE,
+        )
+    )
+
+
+def _log_messages(path, start=None):
+    # Adjacent response/event records can represent one turn with different
+    # formatting. Prefer the canonical record, never suppress a whole role.
+    pending = None
+    for n, (offset, row) in enumerate(_rollout_records(path, start)):
+        kind = row.get("type")
+        if kind not in ("response_item", "event_msg"):
             continue
         pair = _visible(row["payload"])
         if not pair:
             continue
-        primary = row["type"] == "response_item"
-        if primary:
-            canonical.add(pair[0])
-        entries.append((primary, _ms(row.get("timestamp")), pair))
-    for n, (primary, stamp, pair) in enumerate(entries):
-        if primary or pair[0] not in canonical:
-            yield n, stamp, pair
+        stamp = _ms(row.get("timestamp"))
+        current = (n if start is None else offset, stamp, pair)
+        if pending:
+            other, old = pending
+            if (
+                other != kind
+                and old[2][0] == pair[0]
+                and (old[2] == pair or stamp and stamp == old[1])
+            ):
+                yield current if kind == "response_item" else old
+                pending = None
+                continue
+            yield old
+        pending = (kind, current)
+    if pending:
+        yield pending[1]
+
+
+def native_messages(history, uid, rollout, after=-1, *, seek=False):
+    """Use the projection for this thread only. An empty projection may lag its log."""
+    if history:
+        with connect(history) as db:
+            db.execute("BEGIN")
+            where = "FROM thread_items WHERE thread_id=? AND item_type IN ('userMessage','agentMessage')"
+            if db.execute("SELECT 1 " + where + " LIMIT 1", (uid,)).fetchone():
+                sql = (
+                    "SELECT rollout_ordinal,item_type,created_at_ms,item_json " + where
+                )
+                for pos, kind, stamp, raw in db.execute(
+                    sql + " AND rollout_ordinal>? ORDER BY rollout_ordinal",
+                    (uid, after),
+                ):
+                    item = json.loads(raw)
+                    if not isinstance(item, dict) or item.get("type", kind) != kind:
+                        continue
+                    item["type"] = kind
+                    pair = _visible(item)
+                    if pair:
+                        yield pos, stamp, pair
+                return
+    if rollout:
+        start = after + 1 if seek and rollout.suffix == ".jsonl" else None
+        for pos, stamp, pair in _log_messages(rollout, start):
+            if pos > after:
+                yield pos, stamp, pair
+        return
+    if not history:
+        raise RuntimeError("history_unavailable")
 
 
 def connect(path):
@@ -357,68 +436,59 @@ def page(home, request):
     else:
         path = versioned(native, "thread_history")
         registry = versioned(native, "state")
-        use_sqlite = False
+        known = False
         if path and registry:
             with connect(registry) as state:
-                use_sqlite = bool(
+                known = bool(
                     state.execute("SELECT 1 FROM threads WHERE id=?", (uid,)).fetchone()
                 )
-        if not use_sqlite:
-            rollout = _find_rollouts(native).get(uid)
-            if rollout is not None:
-                output = []
-                for pos, stamp, (role, text) in _log_messages(rollout):
-                    if pos <= after:
-                        continue
-                    if len(output) == limit:
-                        return {"messages": output, "next": output[-1]["position"]}
-                    output.append(
-                        {
-                            "position": pos,
-                            "role": role,
-                            "at_ms": stamp,
-                            "text": text[skip : skip + chars],
-                            "truncated": len(text) > skip + chars,
-                            "next_char": skip + chars
-                            if len(text) > skip + chars
-                            else None,
-                        }
-                    )
-                return {"messages": output, "next": None}
-            if not path:
-                raise RuntimeError("history_unavailable")
-            if not registry:
-                raise RuntimeError("no_registry")
-            raise RuntimeError("missing_thread")
-        sql = """SELECT rollout_ordinal,item_type,created_at_ms,item_json FROM thread_items
-            WHERE thread_id=? AND item_type IN ('userMessage','agentMessage') AND rollout_ordinal>?
-            ORDER BY rollout_ordinal LIMIT ?"""
+        if known:
+            with connect(path) as db:
+                known = bool(
+                    db.execute(
+                        "SELECT 1 FROM thread_items WHERE thread_id=? AND item_type IN ('userMessage','agentMessage') LIMIT 1",
+                        (uid,),
+                    ).fetchone()
+                )
+        rollout = None if known else _find_rollouts(native).get(uid)
+        if not known and not rollout:
+            raise RuntimeError("history_unavailable" if not path else "missing_thread")
+        output = []
+        with closing(
+            native_messages(path if known else None, uid, rollout, after)
+        ) as stream:
+            for pos, stamp, (role, text) in stream:
+                if len(output) == limit:
+                    return {"messages": output, "next": output[-1]["position"]}
+                output.append(
+                    {
+                        "position": pos,
+                        "role": role,
+                        "at_ms": stamp,
+                        "text": text[skip : skip + chars],
+                        "truncated": len(text) > skip + chars,
+                        "next_char": skip + chars if len(text) > skip + chars else None,
+                    }
+                )
+        return {"messages": output, "next": None}
     output = []
     with connect(path) as db:
         db.execute("BEGIN")
-        if via == "orca":
-            mapping = db.execute(
-                "select adopted_native_id from agent_session_records where session_id=?",
-                (uid,),
-            ).fetchone()
-            if not mapping or (mapping[0] or "orca:" + uid) != request["native"]:
-                raise RuntimeError("stale_mapping")
+        mapping = db.execute(
+            "select adopted_native_id from agent_session_records where session_id=?",
+            (uid,),
+        ).fetchone()
+        if not mapping or (mapping[0] or "orca:" + uid) != request["native"]:
+            raise RuntimeError("stale_mapping")
         for pos, role, stamp, raw in db.execute(sql, (uid, after, limit + 1)):
             if len(output) == limit:
                 return {"messages": output, "next": output[-1]["position"]}
             item = json.loads(raw)
-            if via == "orca":
-                body = item["body"]
-                if body.get("role") != role:
-                    raise ValueError("unexpected_role")
-                blocks = body.get("blocks", [])
-                stamp = item.get("observedAt")
-            elif role == "userMessage":
-                role = "user"
-                blocks = item.get("content", [])
-            else:
-                role = "assistant"
-                blocks = [{"type": "text", "text": item.get("text")}]
+            body = item["body"]
+            if body.get("role") != role:
+                raise ValueError("unexpected_role")
+            blocks = body.get("blocks", [])
+            stamp = item.get("observedAt")
             text = clean(
                 "\n".join(
                     b["text"]

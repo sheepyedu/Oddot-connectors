@@ -98,6 +98,10 @@ def main():
             return 64
         del sys.argv[1:3]
     mode = sys.argv[1]
+    if mode == "session-lookup":
+        from oddot_connectors.session_lookup import main as lookup
+
+        return lookup()
     if mode in ("--setup", "--cli", "--imap-setup", "--sync", "batch", "timed"):
         from oddot_connectors import auth
 

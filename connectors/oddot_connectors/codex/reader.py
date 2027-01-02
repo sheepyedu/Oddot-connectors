@@ -32,7 +32,8 @@ def _ms(value):
 
 @contextmanager
 def _rollout_lines(path):
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(path, flags), "rb") as f:
         if path.suffix != ".zst":
             yield f
             return
@@ -117,6 +118,7 @@ def _visible(item):
     if (
         item.get("hidden")
         or item.get("thought")
+        or item.get("isThought")
         or item.get("phase") not in (None, "final_answer")
     ):
         return None
@@ -139,7 +141,7 @@ def _visible(item):
             b["text"]
             for b in content
             if isinstance(b, dict)
-            and not (b.get("hidden") or b.get("thought"))
+            and not (b.get("hidden") or b.get("thought") or b.get("isThought"))
             and b.get("type") in ("text", "input_text", "output_text")
             and isinstance(b.get("text"), str)
         )
@@ -165,10 +167,21 @@ def _visible(item):
     return None
 
 
+def internal_project(path):
+    # Mirror DreamInputs.isInternalProject for both application profiles.
+    return bool(
+        re.search(
+            r"/(?:Library/Application Support|AppData/(?:Local|Roaming))/(?:Oddot(?:-DeepSeek)?|Jarvis)(?:/|$)|/(?:Oddot(?:-DS)?|Jarvis)-(?:Claude-)?(?:QA|Home|Memory|Test|Assistant|Dream|Peer)-",
+            str(path or "").replace(chr(92), "/"),
+            re.IGNORECASE,
+        )
+    )
+
+
 def _log_messages(path, start=None):
-    # Preserve unrelated events by the same role. A single mirrored event
-    # is common; materializing the whole transcript before page one is not needed.
-    previous = None
+    # Adjacent response/event records can represent one turn with different
+    # formatting. Prefer the canonical record, never suppress a whole role.
+    pending = None
     for n, (offset, row) in enumerate(_rollout_records(path, start)):
         kind = row.get("type")
         if kind not in ("response_item", "event_msg"):
@@ -176,11 +189,22 @@ def _log_messages(path, start=None):
         pair = _visible(row["payload"])
         if not pair:
             continue
-        if previous and previous[0] != kind and previous[1] == pair:
-            previous = None
-            continue
-        previous = (kind, pair)
-        yield (n if start is None else offset), _ms(row.get("timestamp")), pair
+        stamp = _ms(row.get("timestamp"))
+        current = (n if start is None else offset, stamp, pair)
+        if pending:
+            other, old = pending
+            if (
+                other != kind
+                and old[2][0] == pair[0]
+                and (old[2] == pair or stamp and stamp == old[1])
+            ):
+                yield current if kind == "response_item" else old
+                pending = None
+                continue
+            yield old
+        pending = (kind, current)
+    if pending:
+        yield pending[1]
 
 
 def native_messages(history, uid, rollout, after=-1, *, seek=False):

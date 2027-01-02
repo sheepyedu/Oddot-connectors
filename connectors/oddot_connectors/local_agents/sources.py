@@ -524,7 +524,7 @@ def ag_messages(path, uid, after):
                     stop = pairs[i + 1][1] if i + 1 < len(pairs) else len(data)
                     if not (0 <= start <= stop <= len(data)):
                         raise ValueError("bad_offsets")
-                    text = data[start:stop].decode("utf-8").strip()
+                    text = data[start:stop].decode("utf-8", "replace").strip()
                     if text and idx > last:
                         steps.append((idx, role, None, text))
             for step in sorted(steps):

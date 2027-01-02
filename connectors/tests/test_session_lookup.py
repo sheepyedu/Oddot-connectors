@@ -275,3 +275,42 @@ def test_appshot_skips_context_retains_question(profile):
         == "My real question"
     )
     assert not ask(profile, query="private data", exact=True)["items"]
+
+
+def test_no_self_ingestion(profile):
+    home, root, _ = profile
+    path = log(home)
+    path.write_text(
+        path.read_text().replace(
+            "/example/Quartz", "/Library/Application Support/Oddot-DeepSeek/internal"
+        )
+    )
+    c = codex.CodexConnector(root / "codex")
+    c.sync()
+    assert not ask(profile)["items"]
+    assert not ask(profile, query="公证", exact=True)["items"]
+    with sqlite3.connect(root / "codex/codex.briefs.sqlite3") as db:
+        assert not db.execute("select * from briefs").fetchall()
+
+
+def test_distinct_event_in_same_role_kept(profile):
+    home, root, _ = profile
+    p = log(home)
+    with p.open("a") as f:
+        for stamp, text in [("12:00:00", "rendered mirror"), ("12:00:10", "unrelated")]:
+            f.write(
+                json.dumps(
+                    {
+                        "type": "event_msg",
+                        "timestamp": "2026-12-30T" + stamp + "Z",
+                        "payload": {"type": "agent_message", "message": text},
+                    }
+                )
+                + "\n"
+            )
+    c = codex.CodexConnector(root / "codex")
+    c.sync()
+    ref = ask(profile)["items"][0]["ref"]
+    hits = ask(profile, ref=ref)["items"]
+    assert len(hits) == 3 and hits[-1]["excerpt"] == "unrelated"
+    assert "rendered mirror" not in str(hits)

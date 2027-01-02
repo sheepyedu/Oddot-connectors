@@ -66,13 +66,14 @@ def access(root, source):
 def entries(root, source, uid=None, offset=0, limit=MAX_SCAN + 1, *, ids_only=False):
     with sources.ro(folder(root, source) / "refs.sqlite3") as db:
         db.row_factory = sqlite3.Row
+        db.create_function("internal_project", 1, reader.internal_project)
         if source == "codex":
             sql = """SELECT id,cwd project,updated,history,rollout FROM threads
-                     WHERE host='local' AND subagent=0"""
+                     WHERE host='local' AND subagent=0 AND NOT internal_project(cwd)"""
             params = []
         else:
             sql = """SELECT r.*,(SELECT id FROM links WHERE label='orca' AND alias=r.id AND kind=r.origin LIMIT 1) native
-                     FROM refs r WHERE kind=? AND parent IS NULL AND origin!='orca-only'"""
+                     FROM refs r WHERE kind=? AND parent IS NULL AND origin!='orca-only' AND NOT internal_project(project)"""
             params = [source]
         if uid:
             sql += " AND id=?"
